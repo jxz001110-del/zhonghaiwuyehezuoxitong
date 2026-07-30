@@ -1,0 +1,20 @@
+# 物业建筑智能检测系统 - 配置文件
+# 把模型权重放到 models/ 目录下，然后修改下面的路径
+
+model_path: "models/best.pt"        # ← 你的模型文件路径
+device: "cuda"                       # cuda / cpu / 0
+confidence: 0.5                      # 检测置信度阈值
+iou: 0.45                            # NMS IOU 阈值
+
+classes:
+  0: "裂缝"
+  1: "脱皮"
+  2: "醉酒行人"
+  3: "入侵人员"
+
+camera:
+  source: "0"                        # 0=默认摄像头, 或 RTSP URL
+
+report:
+  output_dir: "reports"
+  inspector: "物业巡检员"

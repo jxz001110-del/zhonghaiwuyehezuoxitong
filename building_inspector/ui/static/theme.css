@@ -1,0 +1,280 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   Building Inspector Pro — Professional Dark Theme
+   SaaS-grade glassmorphism UI · Self-hosted fonts
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── FONTS (self-hosted, no Google CDN) ───────────────────────────────────── */
+@font-face {
+    font-family: 'Inter';
+    src: url('/app/static/Inter_18pt-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Inter';
+    src: url('/app/static/Inter_18pt-Medium.ttf') format('truetype');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Inter';
+    src: url('/app/static/Inter_18pt-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Inter';
+    src: url('/app/static/Inter_18pt-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'SourceCodePro';
+    src: url('/app/static/SourceCodePro-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'SourceCodePro';
+    src: url('/app/static/SourceCodePro-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ── ROOT & GLOBAL ──────────────────────────────────────────────────────────── */
+:root {
+    --bg-deep: #0a0e17;
+    --card-bg: #111827;
+    --card-hover: #1a2332;
+    --accent: #3b82f6;
+    --accent-glow: rgba(59, 130, 246, 0.3);
+    --accent-strong: #2563eb;
+    --border: #1e293b;
+    --border-light: #283548;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --sidebar-bg: #0d1321;
+    --frost: rgba(17, 24, 39, 0.75);
+}
+
+.stApp { background: var(--bg-deep); }
+[data-testid="stAppViewContainer"] { background: var(--bg-deep); }
+[data-testid="stHeader"] { background: transparent; }
+section[data-testid="stSidebar"] {
+    background: var(--sidebar-bg) !important;
+    border-right: 1px solid var(--border) !important;
+}
+
+/* ── TYPOGRAPHY ─────────────────────────────────────────────────────────────── */
+h1, h2, h3, h4, h5, h6, p, span, div, label, .stMarkdown, .stCaption {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    color: var(--text-primary) !important;
+}
+h1 {
+    font-weight: 800 !important; font-size: 1.75rem !important; letter-spacing: -0.02em !important;
+    background: linear-gradient(135deg, #f1f5f9 0%, #3b82f6 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 0.25rem !important;
+}
+h3 { font-weight: 700 !important; font-size: 1.1rem !important; }
+.stCaption { color: var(--text-muted) !important; font-size: 0.8rem !important; font-weight: 400 !important; }
+
+/* ── SIDEBAR ────────────────────────────────────────────────────────────────── */
+[data-testid="stSidebar"] > div:first-child { padding-top: 0 !important; }
+[data-testid="stSidebar"] h1 {
+    font-size: 1.15rem !important; font-weight: 700 !important;
+    -webkit-text-fill-color: #f1f5f9 !important; margin-top: -7.5rem !important;
+    margin-bottom: 0 !important; padding-left: 0.75rem !important; position: relative; z-index: 2;
+}
+[data-testid="stSidebar"] .stCaption {
+    padding-left: 0.75rem !important; position: relative; z-index: 2;
+    margin-top: -0.25rem !important; margin-bottom: 0.5rem !important; color: #93c5fd !important;
+}
+
+/* Radio — card-style nav */
+[data-testid="stSidebar"] div[role="radiogroup"] > label {
+    background: var(--card-bg) !important; border: 1px solid var(--border) !important;
+    border-radius: 10px !important; padding: 10px 14px !important; margin-bottom: 6px !important;
+    transition: all 0.2s ease !important; cursor: pointer !important;
+    font-weight: 500 !important; font-size: 0.9rem !important;
+}
+[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
+    border-color: var(--accent) !important; background: var(--card-hover) !important;
+    box-shadow: 0 0 12px var(--accent-glow) !important; transform: translateX(3px);
+}
+[data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="true"] {
+    border-color: var(--accent) !important;
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(59,130,246,0.05) 100%) !important;
+    box-shadow: inset 0 0 0 1px var(--accent), 0 4px 12px var(--accent-glow) !important;
+}
+
+/* ── METRIC CARDS ───────────────────────────────────────────────────────────── */
+[data-testid="stMetric"] {
+    background: var(--frost) !important; backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important; border: 1px solid var(--border) !important;
+    border-radius: 14px !important; padding: 1.25rem 1rem !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    will-change: transform;
+}
+[data-testid="stMetric"]:hover {
+    border-color: var(--border-light) !important; transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.4), 0 0 0 1px var(--border-light) !important;
+    background: var(--card-hover) !important;
+}
+[data-testid="stMetric"] label {
+    font-weight: 600 !important; font-size: 0.8rem !important; text-transform: uppercase !important;
+    letter-spacing: 0.04em !important; color: var(--text-secondary) !important;
+}
+[data-testid="stMetric"] div[data-testid="stMetricValue"] {
+    font-weight: 800 !important; font-size: 2rem !important; color: var(--text-primary) !important;
+}
+
+/* ── BUTTONS ────────────────────────────────────────────────────────────────── */
+button[kind="primary"] {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+    border: none !important; border-radius: 10px !important; padding: 0.55rem 1.5rem !important;
+    font-weight: 600 !important; font-size: 0.9rem !important; letter-spacing: 0.01em !important;
+    transition: all 0.3s ease !important; box-shadow: 0 4px 14px rgba(59,130,246,0.35) !important;
+    color: #fff !important;
+}
+button[kind="primary"]:hover {
+    transform: translateY(-2px); box-shadow: 0 8px 24px rgba(59,130,246,0.5) !important;
+    background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%) !important;
+}
+button[kind="secondary"], .stDownloadButton button {
+    background: var(--card-bg) !important; border: 1px solid var(--border) !important;
+    border-radius: 10px !important; color: var(--text-primary) !important;
+    font-weight: 500 !important; transition: all 0.2s ease !important;
+}
+button[kind="secondary"]:hover, .stDownloadButton button:hover {
+    border-color: var(--accent) !important; background: var(--card-hover) !important;
+}
+
+/* ── FILE UPLOADER ──────────────────────────────────────────────────────────── */
+[data-testid="stFileUploader"] {
+    background: var(--frost) !important; backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important; border: 2px dashed var(--border) !important;
+    border-radius: 16px !important; padding: 2rem !important; transition: all 0.3s ease !important;
+    text-align: center !important;
+}
+[data-testid="stFileUploader"]:hover {
+    border-color: var(--accent) !important; background: rgba(59,130,246,0.04) !important;
+    box-shadow: 0 0 24px var(--accent-glow) !important;
+}
+[data-testid="stFileUploader"] button {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%) !important;
+    border: none !important; border-radius: 8px !important; color: white !important; font-weight: 600 !important;
+}
+
+/* ── PROGRESS BAR ───────────────────────────────────────────────────────────── */
+[data-testid="stProgress"] > div {
+    background: var(--border) !important; border-radius: 99px !important; height: 10px !important;
+}
+[data-testid="stProgress"] > div > div {
+    background: linear-gradient(90deg, #3b82f6 0%, #6366f1 50%, #10b981 100%) !important;
+    border-radius: 99px !important; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 0 12px rgba(59,130,246,0.4) !important;
+}
+
+/* ── EXPANDER / ALERT / IMAGE ───────────────────────────────────────────────── */
+[data-testid="stExpander"] {
+    background: var(--frost) !important; backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important; border: 1px solid var(--border) !important;
+    border-radius: 14px !important;
+}
+[data-testid="stAlert"] {
+    border-radius: 12px !important; border: 1px solid var(--border) !important;
+    background: var(--frost) !important; font-weight: 500 !important;
+}
+div.stSuccess { border-left: 4px solid var(--success) !important; }
+div.stWarning { border-left: 4px solid var(--warning) !important; }
+div.stError  { border-left: 4px solid var(--danger) !important;  }
+div.stInfo   { border-left: 4px solid var(--accent) !important;  }
+[data-testid="stImage"] img {
+    border-radius: 12px !important; border: 1px solid var(--border) !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3) !important;
+}
+hr, .stDivider { border-color: var(--border) !important; }
+
+/* ── ANIMATIONS ─────────────────────────────────────────────────────────────── */
+@keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 6px rgba(16,185,129,0.4); }
+    50% { box-shadow: 0 0 18px rgba(16,185,129,0.8); }
+}
+@keyframes gradient-shift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ── SCROLLBAR ──────────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ── GRADIENT LINE ──────────────────────────────────────────────────────────── */
+.gradient-line {
+    height: 3px; border-radius: 99px;
+    background: linear-gradient(90deg, #3b82f6, #6366f1, #10b981, #3b82f6);
+    background-size: 300% 100%; animation: gradient-shift 4s ease infinite;
+    margin-bottom: 1.5rem;
+}
+
+/* ── CUSTOM CARDS ───────────────────────────────────────────────────────────── */
+.glass-card {
+    background: var(--frost); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem;
+    transition: all 0.3s ease;
+}
+.glass-card:hover { border-color: var(--border-light); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+
+/* ── TABLES ─────────────────────────────────────────────────────────────────── */
+[data-testid="stTable"] { border-radius: 12px !important; overflow: hidden !important; }
+[data-testid="stTable"] table { background: var(--frost) !important; border-collapse: collapse !important; width: 100% !important; }
+[data-testid="stTable"] th {
+    background: var(--card-bg) !important; color: var(--text-secondary) !important;
+    font-weight: 600 !important; padding: 12px 16px !important; font-size: 0.75rem !important;
+    text-transform: uppercase !important; letter-spacing: 0.04em !important; border-bottom: 1px solid var(--border) !important;
+}
+[data-testid="stTable"] td {
+    padding: 11px 16px !important; border-bottom: 1px solid var(--border) !important;
+    color: var(--text-primary) !important; font-size: 0.85rem !important;
+}
+[data-testid="stTable"] tr:hover td { background: var(--card-hover) !important; }
+
+/* ── PLOTLY CHART BACKGROUND ────────────────────────────────────────────────── */
+.js-plotly-plot .plotly .main-svg { background: transparent !important; }
+.js-plotly-plot .plotly .bg { fill: transparent !important; }
+
+/* ── FORM CONTROLS ──────────────────────────────────────────────────────────── */
+[data-testid="stMultiSelect"] > div { background: var(--card-bg) !important; border-radius: 10px !important; }
+[data-testid="stDateInput"] input {
+    background: var(--card-bg) !important; color: var(--text-primary) !important;
+    border: 1px solid var(--border) !important; border-radius: 10px !important;
+}
+
+/* ── SIDEBAR QUICK STATUS ───────────────────────────────────────────────────── */
+.sidebar-stat-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.78rem;
+}
+.sidebar-stat-row:last-child { border-bottom: none; }
