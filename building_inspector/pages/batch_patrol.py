@@ -1,4 +1,4 @@
-"""Batch Patrol — upload multiple images for bulk inspection."""
+"""批量巡检 —— 多图片批量检测与统一报告."""
 
 from __future__ import annotations
 
@@ -19,57 +19,46 @@ from building_inspector.services.report_generator import get_report_builder
 from building_inspector.ui.components import page_header, render_metric_cards
 
 
-def render_batch_patrol(
-    config: AppConfig,
-    model: object,
-    model_loaded: bool,
-) -> None:
-    """Render the Batch Patrol page.
-
-    Args:
-        config: Validated application configuration.
-        model: Loaded YOLO model.
-        model_loaded: Whether the model is active.
-    """
-    page_header("📚", "Batch Patrol Inspection",
-                "Upload multiple images for bulk inspection with unified reporting and thumbnail gallery")
+def render_batch_patrol(config: AppConfig, model: object, model_loaded: bool) -> None:
+    """渲染批量巡检页面。"""
+    page_header("📚", "批量巡检", "上传多张图片，批量检测并生成统一报告")
 
     if not model_loaded:
-        st.warning("⚠️ AI model not loaded. Place model weights at `models/best.pt` to enable detection.")
+        st.warning("⚠️ AI 模型未加载。请将模型权重文件放到 `models/best.pt`。")
 
-    # ── Settings ──
-    with st.expander("⚙️ Batch Settings", expanded=False):
+    # ── 设置 ──
+    with st.expander("⚙️ 批量设置", expanded=False):
         sc1, sc2, sc3 = st.columns(3)
         with sc1:
-            batch_confidence = st.slider("Confidence Threshold", 0.1, 0.99, float(config.confidence), 0.05)
+            batch_confidence = st.slider("置信度阈值", 0.1, 0.99, float(config.confidence), 0.05)
         with sc2:
-            auto_report = st.checkbox("Auto-generate report after batch", value=True)
+            auto_report = st.checkbox("完成后自动生成报告", value=True)
         with sc3:
-            show_thumbs = st.checkbox("Show thumbnail gallery", value=True)
+            show_thumbs = st.checkbox("显示缩略图画廊", value=True)
 
     files = st.file_uploader(
-        "Drag and drop multiple building images",
+        "拖拽或选择多张建筑图片",
         type=["jpg", "jpeg", "png"],
         accept_multiple_files=True,
-        help="Select multiple images for batch processing",
+        help="选择多张图片进行批量处理",
     )
 
     if not files:
         return
 
     if len(files) > MAX_BATCH_SIZE:
-        st.error(f"Maximum batch size is {MAX_BATCH_SIZE} files. You uploaded {len(files)}.")
+        st.error(f"批量上限为 {MAX_BATCH_SIZE} 张，你上传了 {len(files)} 张。")
         st.stop()
 
     st.markdown(f"""
     <div style="display:flex;align-items:center;gap:10px;background:rgba(59,130,246,0.08);
     border:1px solid rgba(59,130,246,0.25);border-radius:12px;padding:14px 18px;margin:12px 0;">
     <span style="font-size:1.3rem;">📦</span>
-    <span style="color:#93c5fd;font-weight:500;">{len(files)} images queued · Est. time: ~{len(files) * 0.3:.1f}s</span>
+    <span style="color:#93c5fd;font-weight:500;">{len(files)} 张图片已就绪 · 预计耗时 ~{len(files) * 0.3:.1f}s</span>
     </div>
     """, unsafe_allow_html=True)
 
-    if not st.button("🚀 Start Batch Inspection", type="primary"):
+    if not st.button("🚀 开始批量巡检", type="primary"):
         return
 
     all_detections = []
@@ -87,7 +76,7 @@ def render_batch_patrol(
         <div style="width:28px;height:28px;border-radius:50%;background:rgba(59,130,246,0.2);
         display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;
         color:#60a5fa;">{i+1}/{len(files)}</div>
-        <span style="color:#cbd5e1;font-size:0.9rem;">Processing <strong>{html.escape(f.name)}</strong></span>
+        <span style="color:#cbd5e1;font-size:0.9rem;">正在处理 <strong>{html.escape(f.name)}</strong></span>
         </div>""", unsafe_allow_html=True)
 
         try:
@@ -96,7 +85,7 @@ def render_batch_patrol(
             img = cv2.imdecode(b, cv2.IMREAD_COLOR)
             if img is None:
                 failed_files.append(f.name)
-                st.warning(f"Skipping {html.escape(f.name)}: corrupt or unsupported format")
+                st.warning(f"跳过 {html.escape(f.name)}：格式损坏或不支持")
                 bar.progress(progress_pct)
                 continue
 
@@ -107,54 +96,53 @@ def render_batch_patrol(
             all_detections.extend(detections)
             all_annotated.append(annotated)
             all_metadata.append({
-                "file": f.name,
-                "size_kb": len(file_data) / 1024,
-                "resolution": f"{img.shape[1]}x{img.shape[0]}",
-                "detections": len(detections),
+                "文件名": f.name,
+                "大小(KB)": f"{len(file_data) / 1024:.1f}",
+                "分辨率": f"{img.shape[1]}×{img.shape[0]}",
+                "检测数": len(detections),
             })
         except Exception as exc:
             failed_files.append(f.name)
-            st.warning(f"Skipping {html.escape(f.name)}: processing failed ({exc})")
+            st.warning(f"跳过 {html.escape(f.name)}：处理失败（{exc}）")
 
         bar.progress(progress_pct)
 
     status_placeholder.markdown("""
     <div style="display:flex;align-items:center;gap:10px;padding:8px 0;">
     <span style="font-size:1.2rem;">✅</span>
-    <span style="color:#6ee7b7;font-weight:600;">Inspection complete — report ready</span>
+    <span style="color:#6ee7b7;font-weight:600;">巡检完成 —— 报告已就绪</span>
     </div>""", unsafe_allow_html=True)
 
-    # ── Results ──
+    # ── 结果 ──
     st.markdown("---")
-    st.markdown('<h3 style="margin-bottom:1rem;">📊 Batch Inspection Results</h3>', unsafe_allow_html=True)
+    st.markdown('<h3 style="margin-bottom:1rem;">📊 批量巡检结果</h3>', unsafe_allow_html=True)
     counts = compute_class_counts(all_detections)
     render_metric_cards(counts, len(all_detections))
 
-    st.markdown('<h3 style="margin:1rem 0 0.5rem 0;">📋 Per-File Summary</h3>', unsafe_allow_html=True)
+    st.markdown('<h3 style="margin:1rem 0 0.5rem 0;">📋 逐文件汇总</h3>', unsafe_allow_html=True)
     st.dataframe(pd.DataFrame(all_metadata), use_container_width=True, hide_index=True)
 
-    success_msg = f"✅ Batch complete: {len(files)} images analyzed, {len(all_detections)} damages detected"
+    success_msg = f"✅ 巡检完成：{len(files)} 张图片，检测到 {len(all_detections)} 处损伤"
     if failed_files:
-        success_msg += f" ({len(failed_files)} files skipped)"
+        success_msg += f"（{len(failed_files)} 张跳过）"
     st.success(success_msg)
 
-    # ── Report ──
+    # ── 报告 ──
     if auto_report and all_detections:
         builder = get_report_builder(config.report_abs_dir)
         rpt_path = builder.build(all_detections, all_annotated,
-                                 source=f"Batch Patrol — {len(files)} images")
+                                 source=f"批量巡检 — {len(files)} 张图片")
         if rpt_path:
             with open(rpt_path, "rb") as f:
                 st.download_button(
-                    "⬇ Download Full Inspection Report (PDF)",
+                    "⬇ 下载完整巡检报告（PDF）",
                     f.read(), Path(rpt_path).name, "application/pdf", use_container_width=True,
                 )
 
-    # ── Thumbnails ──
+    # ── 缩略图 ──
     if show_thumbs and all_annotated:
-        with st.expander(f"📷 View Detection Thumbnails ({len(all_annotated)} images)",
+        with st.expander(f"📷 检测缩略图（{len(all_annotated)} 张）",
                          expanded=len(all_annotated) <= 8):
-            # Show max 20 thumbnails to avoid browser freeze
             thumbs = all_annotated[:20]
             rows = [thumbs[i : i + 4] for i in range(0, len(thumbs), 4)]
             for row in rows:
@@ -162,4 +150,4 @@ def render_batch_patrol(
                 for j, im in enumerate(row):
                     cs[j].image(im, channels="BGR", use_container_width=True)
             if len(all_annotated) > 20:
-                st.caption(f"Showing first 20 of {len(all_annotated)} images.")
+                st.caption(f"显示前 20 张，共 {len(all_annotated)} 张。")

@@ -117,7 +117,7 @@ def render_model_status_badge(model_loaded: bool) -> None:
             border:1px solid rgba(16,185,129,0.25);border-radius:10px;padding:10px 14px;margin:8px 0;">
             <div style="width:8px;height:8px;border-radius:50%;background:#10b981;
             animation:pulse-glow 2s ease-in-out infinite;"></div>
-            <span style="color:#6ee7b7;font-weight:600;font-size:0.78rem;">AI Model Active</span>
+            <span style="color:#6ee7b7;font-weight:600;font-size:0.78rem;">AI 模型就绪</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -129,7 +129,7 @@ def render_model_status_badge(model_loaded: bool) -> None:
             border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:10px 14px;margin:8px 0;">
             <div style="width:8px;height:8px;border-radius:50%;background:#ef4444;
             animation:pulse-glow 2s ease-in-out infinite;"></div>
-            <span style="color:#fca5a5;font-weight:600;font-size:0.78rem;">Demo Mode</span>
+            <span style="color:#fca5a5;font-weight:600;font-size:0.78rem;">演示模式</span>
             </div>
             """,
             unsafe_allow_html=True,

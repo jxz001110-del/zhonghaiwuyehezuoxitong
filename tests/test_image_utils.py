@@ -21,19 +21,19 @@ class TestValidateImageBytes:
         data = b"\x00\x00\x00\x00\x00"
         err = validate_image_bytes(data, "bad.bin")
         assert err is not None
-        assert "not a recognized image format" in err
+        assert "不是可识别的图片格式" in err
 
     def test_too_large(self) -> None:
         # Create data larger than 10MB
         data = b"\xff\xd8\xff" + b"\x00" * (11 * 1024 * 1024)
         err = validate_image_bytes(data, "huge.jpg")
         assert err is not None
-        assert "too large" in err
+        assert "过大" in err or "上限" in err
 
     def test_too_small(self) -> None:
         err = validate_image_bytes(b"\xff", "tiny.jpg")
         assert err is not None
-        assert "too small" in err
+        assert "太小" in err or "不是有效图片" in err
 
 
 class TestDecodeImageBytes:

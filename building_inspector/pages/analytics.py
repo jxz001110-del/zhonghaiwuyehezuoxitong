@@ -1,14 +1,11 @@
-"""Detection Analytics — comprehensive insights into trends and distributions."""
+"""数据分析 —— 检测趋势、分布与建筑健康度洞察."""
 
 from __future__ import annotations
 
-from typing import Optional
-
-import pandas as pd
 import streamlit as st
 
 from building_inspector.config.settings import AppConfig
-from building_inspector.services.demo_data import DemoDataProvider
+from building_inspector.services.demo_data import DemoDataProvider, generate_trend_data
 from building_inspector.ui.charts import (
     line_chart,
     donut_chart,
@@ -19,85 +16,68 @@ from building_inspector.ui.charts import (
 from building_inspector.ui.components import page_header
 
 
-def render_analytics(
-    config: AppConfig,
-    model_loaded: bool,
-    demo: DemoDataProvider,
-) -> None:
-    """Render the Analytics page with interactive charts.
+def render_analytics(config: AppConfig, model_loaded: bool, demo: DemoDataProvider) -> None:
+    """渲染数据分析页面。"""
+    page_header("📊", "数据分析", "检测趋势、类别分布、建筑健康度等全面洞察")
 
-    Args:
-        config: Validated application configuration.
-        model_loaded: Whether the YOLO model is active.
-        demo: Demo data provider.
-    """
-    page_header("📊", "Detection Analytics",
-                "Comprehensive insights into detection trends, distributions, and building health")
-
-    # ── Filters ──
+    # ── 筛选器 ──
     ac1, ac2, _ = st.columns([2, 2, 3])
     with ac1:
         date_range = st.selectbox(
-            "Period", ["Last 7 Days", "Last 30 Days", "Last 90 Days", "All Time"], index=1,
+            "时间范围", ["最近7天", "最近30天", "最近90天", "全部"], index=1,
         )
     with ac2:
         class_filter = st.multiselect(
-            "Class Filter", ["裂缝", "脱皮", "醉酒行人", "入侵人员"],
+            "类别筛选", ["裂缝", "脱皮", "醉酒行人", "入侵人员"],
             default=["裂缝", "脱皮", "醉酒行人", "入侵人员"],
         )
 
-    days_map = {"Last 7 Days": 7, "Last 30 Days": 30, "Last 90 Days": 90, "All Time": 365}
+    days_map = {"最近7天": 7, "最近30天": 30, "最近90天": 90, "全部": 365}
     n_days = days_map[date_range]
-
-    # Regenerate trend data for the selected range
-    from building_inspector.services.demo_data import generate_trend_data
     trend_df = generate_trend_data(n_days).tail(n_days)
 
     st.markdown("---")
 
-    # ── Row 1: Line chart + Donut ──
+    # ── 第一行：趋势图 + 饼图 ──
     r1c1, r1c2 = st.columns([3, 2])
     with r1c1:
-        st.markdown('<h3 style="margin-bottom:0.25rem;">📈 Detection Trends Over Time</h3>', unsafe_allow_html=True)
-        fig_line = line_chart(trend_df)
-        render_chart(fig_line)
+        st.markdown('<h3 style="margin-bottom:0.25rem;">📈 检测趋势</h3>', unsafe_allow_html=True)
+        render_chart(line_chart(trend_df))
 
     with r1c2:
-        st.markdown('<h3 style="margin-bottom:0.25rem;">🍩 Class Distribution</h3>', unsafe_allow_html=True)
+        st.markdown('<h3 style="margin-bottom:0.25rem;">🍩 类别分布</h3>', unsafe_allow_html=True)
         class_dist = demo.class_distribution
         filtered_dist = {k: v for k, v in class_dist.items() if k in class_filter} or class_dist
-        fig_donut = donut_chart(filtered_dist)
-        render_chart(fig_donut)
+        render_chart(donut_chart(filtered_dist))
 
     st.markdown("---")
 
-    # ── Row 2: Confidence histogram + Top locations ──
+    # ── 第二行：置信度直方图 + 位置排行 ──
     r2c1, r2c2 = st.columns([1, 1])
     with r2c1:
-        st.markdown('<h3 style="margin-bottom:0.25rem;">📊 Confidence Score Distribution</h3>', unsafe_allow_html=True)
-        fig_hist = confidence_histogram(demo.confidence_samples, class_filter=class_filter)
-        render_chart(fig_hist)
+        st.markdown('<h3 style="margin-bottom:0.25rem;">📊 置信度分布</h3>', unsafe_allow_html=True)
+        render_chart(confidence_histogram(demo.confidence_samples, class_filter=class_filter))
 
     with r2c2:
-        st.markdown('<h3 style="margin-bottom:0.25rem;">🏢 Top Locations — Damage Counts</h3>', unsafe_allow_html=True)
+        st.markdown('<h3 style="margin-bottom:0.25rem;">🏢 各位置损伤排行</h3>', unsafe_allow_html=True)
         loc_df = demo.location_data
-        loc_melted = loc_df.melt(id_vars="location", var_name="Class", value_name="Count")
+        loc_melted = loc_df.melt(id_vars="location", var_name="类别", value_name="数量")
         if class_filter:
-            loc_melted = loc_melted[loc_melted["Class"].isin(class_filter)]
-        fig_bar = horizontal_bar_chart(loc_melted)
+            loc_melted = loc_melted[loc_melted["类别"].isin(class_filter)]
+        fig_bar = horizontal_bar_chart(loc_melted, x="数量", y="location", color="类别")
         render_chart(fig_bar)
 
     st.markdown("---")
 
-    # ── Summary Stats ──
-    st.markdown('<h3 style="margin-bottom:0.5rem;">📋 Summary Statistics</h3>', unsafe_allow_html=True)
+    # ── 汇总统计 ──
+    st.markdown('<h3 style="margin-bottom:0.5rem;">📋 汇总统计</h3>', unsafe_allow_html=True)
     total_demo = sum(class_dist.values())
     avg_conf = demo.confidence_samples["confidence"].mean()
     high_conf_count = int((demo.confidence_samples["confidence"] > 0.8).sum())
 
     sc = st.columns(4)
-    sc[0].metric("Total Detections (All Time)", str(total_demo), delta="+8% vs prev period")
-    sc[1].metric("Mean Confidence", f"{avg_conf:.1%}", delta="+1.5%")
-    sc[2].metric("Buildings Affected", "6/6", delta="100% coverage")
-    sc[3].metric("High-Confidence (>80%)", str(high_conf_count),
-                 delta=f"{high_conf_count / total_demo:.0%} of total")
+    sc[0].metric("累计检测（全部）", str(total_demo), delta="较前期 +8%")
+    sc[1].metric("平均置信度", f"{avg_conf:.1%}", delta="+1.5%")
+    sc[2].metric("受影响楼栋", "6/6", delta="100% 覆盖")
+    sc[3].metric("高置信度（>80%）", str(high_conf_count),
+                 delta=f"{high_conf_count / total_demo:.0%} 占比")

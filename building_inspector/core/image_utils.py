@@ -50,13 +50,13 @@ def validate_image_bytes(data: bytes, filename: str = "<unknown>") -> Optional[s
     """
     if len(data) > MAX_UPLOAD_SIZE_BYTES:
         return (
-            f"File '{filename}' is too large "
-            f"({len(data) / 1024 / 1024:.1f} MB). "
-            f"Maximum: {MAX_UPLOAD_SIZE_BYTES / 1024 / 1024:.0f} MB."
+            f"文件'{filename}'过大"
+            f"（{len(data) / 1024 / 1024:.1f} MB），"
+            f"上限为 {MAX_UPLOAD_SIZE_BYTES / 1024 / 1024:.0f} MB。"
         )
 
     if len(data) < 4:
-        return f"File '{filename}' is too small to be a valid image."
+        return f"文件'{filename}'太小，不是有效图片。"
 
     # Check magic bytes
     for magic, fmt_name in _VALID_MAGIC_BYTES.items():
@@ -64,7 +64,7 @@ def validate_image_bytes(data: bytes, filename: str = "<unknown>") -> Optional[s
             return None  # Valid format
 
     # Not a recognized format
-    return f"File '{filename}' is not a recognized image format (JPEG/PNG/BMP)."
+    return f"文件'{filename}'不是可识别的图片格式（仅支持 JPEG/PNG/BMP）。"
 
 
 def resize_if_needed(

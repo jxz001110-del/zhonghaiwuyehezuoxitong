@@ -1,4 +1,4 @@
-"""Live Camera Monitor — real-time AI detection with intrusion alerts."""
+"""实时监控 —— 摄像头实时 AI 检测与入侵告警."""
 
 from __future__ import annotations
 
@@ -16,49 +16,37 @@ from building_inspector.services.analytics import filter_intruder_detections
 from building_inspector.ui.components import page_header
 
 
-def render_live_monitor(
-    config: AppConfig,
-    model: object,
-    model_loaded: bool,
-) -> None:
-    """Render the Live Camera Monitor page.
-
-    Args:
-        config: Validated application configuration.
-        model: Loaded YOLO model.
-        model_loaded: Whether the model is active.
-    """
-    page_header("🎥", "Live Camera Monitor",
-                "Real-time AI detection with intrusion alerts and event logging")
+def render_live_monitor(config: AppConfig, model: object, model_loaded: bool) -> None:
+    """渲染实时监控页面。"""
+    page_header("🎥", "实时监控", "AI 实时检测与入侵告警")
 
     if not model_loaded:
-        st.warning("⚠️ AI model not loaded. Live detection requires model weights at `models/best.pt`.")
+        st.warning("⚠️ AI 模型未加载。实时检测需要模型权重文件 `models/best.pt`。")
 
-    # ── Settings ──
+    # ── 设置 ──
     lc1, lc2, lc3 = st.columns([2, 1, 1])
     with lc1:
-        run = st.toggle("🔴 Enable Live Detection", help="Toggle to start/stop real-time camera detection")
+        run = st.toggle("🔴 启用实时检测", help="切换以启动/停止摄像头实时检测")
     with lc2:
         live_conf = st.select_slider(
-            "Sensitivity",
-            options=["Low (0.6)", "Medium (0.4)", "High (0.25)"],
-            value="Medium (0.4)",
+            "灵敏度",
+            options=["低 (0.6)", "中 (0.4)", "高 (0.25)"],
+            value="中 (0.4)",
         )
     with lc3:
-        alert_only = st.checkbox("Alert Only Mode", value=False,
-                                 help="Show only intrusion/abnormal events")
+        alert_only = st.checkbox("仅告警模式", value=False, help="仅显示入侵/异常事件")
 
-    conf_map = {"Low (0.6)": 0.6, "Medium (0.4)": 0.4, "High (0.25)": 0.25}
+    conf_map = {"低 (0.6)": 0.6, "中 (0.4)": 0.4, "高 (0.25)": 0.25}
     live_conf_val = conf_map[live_conf]
 
     if not run:
-        st.info("👆 Toggle the switch above to start live camera detection.")
+        st.info("👆 打开上方开关以启动实时摄像头检测。")
         return
 
     source = config.camera.source_identifier
     cap = cv2.VideoCapture(source)
     if not cap.isOpened():
-        st.error(f"Failed to open camera source: {source}")
+        st.error(f"无法打开摄像头：{source}")
         return
 
     try:
@@ -66,7 +54,7 @@ def render_live_monitor(
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
         <div style="width:10px;height:10px;border-radius:50%;background:#10b981;
         animation:pulse-glow 2s ease-in-out infinite;"></div>
-        <span style="color:#6ee7b7;font-weight:600;font-size:0.9rem;">Live — Camera Active</span>
+        <span style="color:#6ee7b7;font-weight:600;font-size:0.9rem;">实时 — 摄像头运行中</span>
         </div>""", unsafe_allow_html=True)
 
         placeholder = st.empty()
@@ -80,69 +68,64 @@ def render_live_monitor(
         while run and (time.time() - start_time) < MAX_LIVE_DURATION_SECONDS:
             ret, frame = cap.read()
             if not ret:
-                st.warning("Camera disconnected. Stopping live monitor.")
+                st.warning("摄像头已断开，实时监控停止。")
                 break
 
             frame_count += 1
-
-            # Frame skipping: detect every 3rd frame for performance
+            # 每3帧检测一次以提升性能
+            detections = []
             if frame_count % 3 == 0:
                 try:
                     detections = run_inference(model, frame, confidence=live_conf_val)
+                    det_count_total += len(detections)
                 except Exception:
-                    detections = []
-            else:
-                # Reuse last detections
-                pass
+                    pass
 
-            det_count_total += len(detections) if frame_count % 3 == 0 else 0
-            intruder_dets = filter_intruder_detections(
-                detections if frame_count % 3 == 0 else [], min_confidence=0.4,
-            )
+            intruder_dets = filter_intruder_detections(detections, min_confidence=0.4)
 
-            # Draw only when displaying
+            # 仅在有内容需要显示时才画框
             if (alert_only and intruder_dets) or not alert_only:
-                ann = annotate_image(frame, detections if frame_count % 3 == 0 else [])
+                ann = annotate_image(frame, detections)
                 placeholder.image(ann, channels="BGR", use_container_width=True)
 
-            # Alert logging
+            # 告警日志
             if intruder_dets:
                 for d in intruder_dets:
                     alert_log.append(
                         f"[{datetime.now().strftime('%H:%M:%S')}] ⚠️ "
-                        f"{d.class_name} (conf: {d.confidence:.2f})"
+                        f"{d.class_name}（置信度：{d.confidence:.2f}）"
                     )
                 alert_box.warning("\n".join(alert_log))
 
-            # Periodic stats update
+            # 定期更新统计
             if frame_count % 30 == 0:
                 elapsed = time.time() - start_time
                 fps = frame_count / elapsed if elapsed > 0 else 0
                 stats_box.markdown(f"""
                 <div style="display:flex;gap:16px;font-size:0.8rem;color:#94a3b8;">
-                <span>📊 FPS: {fps:.1f}</span>
-                <span>🔍 Total Detections: {det_count_total}</span>
-                <span>⏱ Runtime: {elapsed:.0f}s</span>
+                <span>📊 帧率：{fps:.1f} FPS</span>
+                <span>🔍 累计检测：{det_count_total}</span>
+                <span>⏱ 运行时间：{elapsed:.0f}s</span>
                 </div>""", unsafe_allow_html=True)
 
             time.sleep(0.05)
 
         if (time.time() - start_time) >= MAX_LIVE_DURATION_SECONDS:
-            st.warning("Live monitor auto-stopped after 1 hour. Restart to continue.")
+            st.warning("实时监控已自动停止（达到1小时上限），重新开启即可继续。")
     finally:
         cap.release()
 
-    # ── Final stats ──
+    # ── 结束统计 ──
     elapsed = time.time() - start_time
     st.markdown(f"""
     <div style="display:flex;align-items:center;gap:10px;margin-top:12px;
     background:rgba(100,116,139,0.15);border-radius:10px;padding:12px 16px;">
-    <span style="color:#94a3b8;font-size:0.9rem;">⏹ Camera stopped · {frame_count} frames · {det_count_total} detections · {elapsed:.0f}s runtime</span>
+    <span style="color:#94a3b8;font-size:0.9rem;">⏹ 摄像头已停止 · {frame_count} 帧 · {det_count_total} 次检测 · 运行 {elapsed:.0f}s</span>
     </div>""", unsafe_allow_html=True)
 
-    # ── Alert log ──
+    # ── 告警日志 ──
     if alert_log:
-        with st.expander(f"🚨 Alert Log ({len(alert_log)} events)", expanded=False):
+        with st.expander(f"🚨 告警日志（{len(alert_log)} 条）", expanded=False):
             for entry in reversed(list(alert_log)[-50:]):
                 st.markdown(f'<div style="font-size:0.8rem;color:#fca5a5;padding:2px 0;">{entry}</div>',
                             unsafe_allow_html=True)

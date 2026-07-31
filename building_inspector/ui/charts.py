@@ -69,13 +69,13 @@ def area_chart(
         height = CHART_HEIGHTS["trend"]
     fig = px.area(
         df, x=x, y=y,
-        labels={x: "Date", y: "Detections"},
+        labels={x: "日期", y: "检测数"},
         color_discrete_sequence=["#3b82f6"],
     )
     fig.update_traces(fill="tozeroy", line=dict(width=2.5), fillcolor="rgba(59,130,246,0.15)")
     fig.update_layout(**make_layout(height=height))
     fig.update_xaxes(title=None)
-    fig.update_yaxes(title="Detections")
+    fig.update_yaxes(title="检测数")
     return fig
 
 
@@ -101,7 +101,7 @@ def line_chart(
 
     fig = px.line(
         df, x=x, y=y,
-        labels={x: "Date", y: "Detections"},
+        labels={x: "日期", y: "检测数"},
         color_discrete_sequence=["#3b82f6"],
     )
     fig.update_traces(
@@ -119,13 +119,13 @@ def line_chart(
     fig.add_scatter(
         x=df[x], y=trend_vals, mode="lines",
         line=dict(dash="dash", width=2, color="#f59e0b"),
-        name="Trend",
-        hovertemplate="Trend<extra></extra>",
+        name="趋势",
+        hovertemplate="趋势<extra></extra>",
     )
 
     fig.update_layout(**make_layout(height=height))
     fig.update_xaxes(title=None)
-    fig.update_yaxes(title="Detections")
+    fig.update_yaxes(title="检测数")
     return fig
 
 
@@ -161,7 +161,7 @@ def donut_chart(
     ))
     fig.update_layout(**make_layout(height=height), showlegend=True, legend=dict(y=0.5))
     fig.add_annotation(
-        text=f"<b>{total}</b><br><span style='font-size:11px;color:#94a3b8'>Total</span>",
+        text=f"<b>{total}</b><br><span style='font-size:11px;color:#94a3b8'>合计</span>",
         x=0.5, y=0.5, showarrow=False, font=dict(size=22, color="#f1f5f9"),
     )
     return fig
@@ -189,13 +189,13 @@ def confidence_histogram(
     fig = px.histogram(
         data, x="confidence", color="class", nbins=30,
         color_discrete_map=CLASS_NAME_TO_CSS_COLOR,
-        labels={"confidence": "Confidence Score", "class": "Class"},
+        labels={"confidence": "置信度", "class": "类别"},
         opacity=0.75, barmode="overlay",
     )
     fig.update_traces(marker=dict(line=dict(width=0)))
     fig.update_layout(**make_layout(height=height), bargap=0.02)
     fig.update_xaxes(title="Confidence", tickformat=".0%")
-    fig.update_yaxes(title="Count")
+    fig.update_yaxes(title="数量")
     return fig
 
 
@@ -225,14 +225,14 @@ def horizontal_bar_chart(
         df, x=x, y=y, color=color,
         orientation="h",
         color_discrete_map=CLASS_NAME_TO_CSS_COLOR,
-        labels={y: "", x: "Damages"},
+        labels={y: "", x: "损伤数"},
     )
     fig.update_layout(
         **make_layout(height=height),
         bargap=0.3,
         yaxis=dict(categoryorder="total ascending", showgrid=False),
     )
-    fig.update_xaxes(title="Damage Count")
+    fig.update_xaxes(title="损伤数量")
     return fig
 
 
@@ -253,7 +253,7 @@ def confidence_bar_chart(
         height = CHART_HEIGHTS["confidence"]
 
     fig = px.bar(
-        detections_df, x="Detection", y="Confidence", color="Confidence",
+        detections_df, x="检测项", y="置信度", color="置信度",
         color_continuous_scale=["#f97316", "#eab308", "#22c55e"],
         range_color=[0, 1],
     )

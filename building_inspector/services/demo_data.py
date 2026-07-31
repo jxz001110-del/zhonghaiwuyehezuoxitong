@@ -92,12 +92,12 @@ def generate_recent_inspections(n: int = 8) -> list[dict]:
 def generate_activity_feed(n: int = 6) -> list[tuple[str, str, str]]:
     """Generate demo recent activity items. Returns [(action, target, ago), ...]."""
     return [
-        ("completed inspection of", "A栋-3层-走廊", "2 min ago"),
-        ("generated report for", "B栋-1层-大堂", "15 min ago"),
-        ("started batch patrol on", "C栋外墙区域", "1 hour ago"),
-        ("detected intrusion alert at", "D栋-停车场", "2 hours ago"),
-        ("archived 12 reports from", "上周巡检记录", "3 hours ago"),
-        ("updated model weights for", "裂缝检测v2.3", "5 hours ago"),
+        ("完成巡检:", "A栋-3层-走廊", "2分钟前"),
+        ("生成报告:", "B栋-1层-大堂", "15分钟前"),
+        ("启动批量巡检:", "C栋外墙区域", "1小时前"),
+        ("检测到入侵告警:", "D栋-停车场", "2小时前"),
+        ("归档12份报告:", "上周巡检记录", "3小时前"),
+        ("更新模型权重:", "裂缝检测v2.3", "5小时前"),
     ]
 
 
