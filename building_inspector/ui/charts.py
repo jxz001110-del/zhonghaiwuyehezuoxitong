@@ -159,7 +159,10 @@ def donut_chart(
         textinfo="label+percent", textfont=dict(size=12),
         sort=False,
     ))
-    fig.update_layout(**make_layout(height=height), showlegend=True, legend=dict(y=0.5))
+    layout = make_layout(height=height)
+    layout["showlegend"] = True
+    layout["legend"] = dict(y=0.5)
+    fig.update_layout(**layout)
     fig.add_annotation(
         text=f"<b>{total}</b><br><span style='font-size:11px;color:#94a3b8'>合计</span>",
         x=0.5, y=0.5, showarrow=False, font=dict(size=22, color="#f1f5f9"),
