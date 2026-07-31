@@ -13,12 +13,12 @@ class TestDetectionClass:
     def test_creation(self) -> None:
         dc = DetectionClass(
             id=0, name="裂缝", icon="🔴",
-            color_bgr=(59, 130, 246), color_css="#3b82f6",
+            color_bgr=(246, 130, 59), color_css="#3b82f6",
         )
         assert dc.id == 0
         assert dc.name == "裂缝"
         assert dc.icon == "🔴"
-        assert dc.color_bgr == (59, 130, 246)
+        assert dc.color_bgr == (246, 130, 59)
         assert dc.color_css == "#3b82f6"
 
     def test_immutable(self) -> None:

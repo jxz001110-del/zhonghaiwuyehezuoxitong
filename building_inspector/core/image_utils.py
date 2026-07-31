@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 # Valid JPEG/PNG/BMP magic bytes
 _VALID_MAGIC_BYTES = {
-    b"\xff\xd8\xff": "JPEG",  # JPEG
+    b"\xff\xd8": "JPEG",  # JPEG (2-byte SOI marker)
     b"\x89PNG\r\n\x1a\n": "PNG",  # PNG
     b"BM": "BMP",  # BMP
 }
@@ -77,11 +77,19 @@ def resize_if_needed(
         max_dim: Maximum allowed dimension in pixels.
 
     Returns:
-        Tuple of (resized_image, was_resized).
+        Tuple of (image, was_resized). Returns a COPY when no resize is needed
+        to prevent accidental mutation of the caller's original.
+
+    Raises:
+        Does not raise for zero-dimension images; returns unchanged.
     """
     h, w = image.shape[:2]
-    if max(h, w) <= max_dim:
+    if h == 0 or w == 0:
+        logger.warning("Image has zero dimension (%dx%d); returning unchanged.", h, w)
         return image, False
+
+    if max(h, w) <= max_dim:
+        return image.copy(), False
 
     scale = max_dim / max(h, w)
     new_w, new_h = int(w * scale), int(h * scale)

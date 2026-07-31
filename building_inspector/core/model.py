@@ -38,10 +38,12 @@ def load_model(model_path: str | Path, device: str = "cpu") -> Optional[object]:
     model.to(device)
 
     # Enable FP16 for CUDA (2x speed, 50% less VRAM)
-    if device != "cpu" and device != "cpu":
+    if device != "cpu":
         try:
-            model.model.half()
-            logger.info("FP16 mode enabled for CUDA inference.")
+            import torch
+            if torch.cuda.is_available():
+                model.model.half()
+                logger.info("FP16 mode enabled for CUDA inference.")
         except Exception:
             logger.info("FP16 not supported on this device; using FP32.")
 

@@ -12,28 +12,28 @@ CLASS_DEFINITIONS: dict[int, DetectionClass] = {
         id=0,
         name="裂缝",
         icon="🔴",
-        color_bgr=(59, 130, 246),
+        color_bgr=(246, 130, 59),  # BGR: #3b82f6 blue
         color_css="#3b82f6",
     ),
     1: DetectionClass(
         id=1,
         name="脱皮",
         icon="🟠",
-        color_bgr=(249, 115, 22),
+        color_bgr=(22, 115, 249),  # BGR: #f97316 orange
         color_css="#f97316",
     ),
     2: DetectionClass(
         id=2,
         name="醉酒行人",
         icon="🟣",
-        color_bgr=(168, 85, 247),
+        color_bgr=(247, 85, 168),  # BGR: #a855f7 purple
         color_css="#a855f7",
     ),
     3: DetectionClass(
         id=3,
         name="入侵人员",
         icon="🚨",
-        color_bgr=(239, 68, 68),
+        color_bgr=(68, 68, 239),  # BGR: #ef4444 red
         color_css="#ef4444",
     ),
 }

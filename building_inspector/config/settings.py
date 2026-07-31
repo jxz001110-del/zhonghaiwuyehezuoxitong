@@ -7,7 +7,6 @@ object that fails fast with clear error messages.
 from __future__ import annotations
 
 import os
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -114,7 +113,7 @@ class AppConfig:
             raise FileNotFoundError(f"Configuration file not found: {config_path}")
 
         with open(config_path, encoding="utf-8") as f:
-            raw: dict[str, Any] = yaml.safe_load(f)
+            raw: dict[str, Any] = yaml.safe_load(f) or {}
 
         base_dir = config_path.parent.resolve()
 
