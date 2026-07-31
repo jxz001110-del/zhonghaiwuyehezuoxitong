@@ -1,4 +1,6 @@
 # 物业建筑智能检测系统 - 配置文件
+# ⚠️ 安全警告：此文件会被提交到 Git！不要在此文件中写入密码/密钥/Token！
+# RTSP 摄像头密码请使用环境变量：BI_RTSP_USER / BI_RTSP_PASS
 # 把模型权重放到 models/ 目录下，然后修改下面的路径
 
 model_path: "models/best.pt"        # ← 你的模型文件路径
@@ -13,7 +15,7 @@ classes:
   3: "入侵人员"
 
 camera:
-  source: "0"                        # 0=默认摄像头, 或 RTSP URL
+  source: "0"                        # 0=默认摄像头, 或 RTSP URL (不含密码!)
 
 report:
   output_dir: "reports"

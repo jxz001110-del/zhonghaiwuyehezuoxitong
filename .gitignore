@@ -31,6 +31,19 @@ reports/
 # Models (large binary files — use Git LFS or external storage)
 models/*.pt
 
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+credentials/
+secrets/
+*.local
+*.override
+
 # Temp files
 *.tmp
 *.log
