@@ -245,9 +245,11 @@ def horizontal_bar_chart(
         labels={y: "", x: "损伤数"},
     )
     fig.update_layout(
-        **make_layout(height=height),
+        **make_layout(
+            height=height,
+            yaxis=dict(categoryorder="total ascending", showgrid=False),
+        ),
         bargap=0.3,
-        yaxis=dict(categoryorder="total ascending", showgrid=False),
     )
     fig.update_xaxes(title="损伤数量")
     return fig

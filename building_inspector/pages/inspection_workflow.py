@@ -1556,23 +1556,31 @@ def _render_progress_bar() -> None:
     st.markdown("---")
 
 
-def _render_navigation_buttons() -> None:
-    """Render Previous / Next / Restart navigation buttons."""
+def _render_navigation_buttons(position: str = "top") -> None:
+    """Render Previous / Next navigation buttons.
+
+    工作流底部和顶部的导航按钮，通过 ``position`` 参数区分 key 避免重复。
+
+    Args:
+        position: ``"top"`` 或 ``"bottom"``，用于生成唯一的 Streamlit key。
+    """
     current_step = st.session_state["_wf_step"]
     total_steps = len(_WORKFLOW_STEPS)
+    key_prev = f"wf_prev_{position}"
+    key_next = f"wf_next_{position}"
 
     cn1, cn2, cn3 = st.columns([1, 2, 1])
 
     with cn1:
         if current_step > 0:
-            if st.button("⬅ 上一步", use_container_width=True, key="wf_prev"):
+            if st.button("⬅ 上一步", use_container_width=True, key=key_prev):
                 st.session_state["_wf_step"] = max(0, current_step - 1)
                 st.rerun()
 
     with cn3:
         if current_step < total_steps - 1:
-            if st.button("下一步 ➡", type="primary", use_container_width=True, key="wf_next"):
-                # Validation before proceeding
+            if st.button("下一步 ➡", type="primary", use_container_width=True, key=key_next):
+                # 步骤跳转前的数据校验
                 valid = True
                 if current_step == 0:
                     valid = st.session_state["_wf_model_data"] is not None
@@ -1589,9 +1597,8 @@ def _render_navigation_buttons() -> None:
                     st.session_state["_wf_step"] = min(total_steps - 1, current_step + 1)
                     st.rerun()
 
-    # Quick navigation dots (bottom)
+    # 当前步骤指示
     with cn2:
-        # Allow clicking on step dots to jump
         st.caption(f"步骤 {current_step + 1} / {total_steps}")
 
 
@@ -1613,7 +1620,7 @@ def render_inspection_workflow(config: AppConfig, model: object, model_loaded: b
     page_header("🔄", "巡检工作流", "流程化的巡检流水线 — 从模型导入到报告生成的6步向导")
 
     _render_progress_bar()
-    _render_navigation_buttons()
+    _render_navigation_buttons("top")
 
     st.markdown("---")
 
@@ -1636,4 +1643,4 @@ def render_inspection_workflow(config: AppConfig, model: object, model_loaded: b
         st.error(f"未知步骤: {current_step}")
 
     st.markdown("---")
-    _render_navigation_buttons()
+    _render_navigation_buttons("bottom")
