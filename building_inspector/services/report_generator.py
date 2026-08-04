@@ -1,7 +1,16 @@
-"""PDF report generation with Chinese font support.
+"""PDF 巡检报告生成（含中文字体支持）。
 
-Refactored from the monolithic ``make_pdf()`` in the original app.py.
-Separates concerns: FontManager, ReportBuilder, and the public API.
+从原始 app.py 中单体 make_pdf() 重构而来，采用关注点分离：
+  FontManager     —— 负责 CJK 字体探测与注册
+  ReportBuilder   —— 负责报告页面构建（封面、统计、图片页）
+  get_report_builder() —— 便捷工厂函数
+
+报告结构:
+  第1页: 封面（标题、来源、日期、损伤统计、评级）
+  第2页: 统计页（分类计数 + 百分比）
+  第3-N页: 检测图片页（最多 PDF_MAX_IMAGES=15 张）
+
+依赖: fpdf2 库，通过 CJK_FONT_CANDIDATES 自动探测系统可用中文字体
 """
 
 from __future__ import annotations

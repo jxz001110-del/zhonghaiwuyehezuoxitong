@@ -47,3 +47,4 @@ secrets/
 # Temp files
 *.tmp
 *.log
+*-log.txt

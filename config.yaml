@@ -16,7 +16,20 @@ classes:
 
 camera:
   source: "0"                        # 0=默认摄像头, 或 RTSP URL (不含密码!)
+  rtsp_username: ""                  # RTSP 用户名（不含密码！密码用环境变量 BI_RTSP_PASS）
+  rtsp_host: ""                      # RTSP 摄像头 IP 或主机名
+  rtsp_port: 554                     # RTSP 端口
+  rtsp_path: "/stream"               # RTSP 路径
 
 report:
   output_dir: "reports"
   inspector: "物业巡检员"
+  max_age_days: 90                   # 报告自动清理：保留天数
+  max_total_mb: 500                  # 报告自动清理：最大总大小 (MB)
+
+# LLM / AI 分析配置
+# 生产环境中请使用环境变量 BI_LLM_API_KEY 存储 API 密钥，不要写在此文件中！
+llm:
+  provider: "openai"                 # openai / deepseek / custom
+  api_base: "https://api.openai.com/v1"
+  model_name: "gpt-4o"

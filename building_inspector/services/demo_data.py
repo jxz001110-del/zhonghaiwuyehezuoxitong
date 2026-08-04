@@ -1,7 +1,18 @@
-"""Demo data generators for showcasing the app without a trained model.
+"""演示数据生成器 —— 在无训练模型时用于展示系统功能。
 
-All generators use fixed random seeds for deterministic output.
-They are loaded lazily and only when the model is absent.
+设计要点:
+  - 所有生成器使用固定随机种子，保证输出确定性（可重现）
+  - 懒加载 + 缓存：DemoDataProvider 的属性首次访问时生成，后续返回缓存
+  - 仅在模型文件缺失时使用（app.py 中通过 demo 变量注入各页面）
+
+生成器函数:
+  generate_trend_data()        —— 30天正弦波趋势数据
+  generate_class_distribution() —— 4类损伤计数分布
+  generate_confidence_samples() —— 基于正态分布的置信度样本（每类不同均值）
+  generate_location_data()     —— 10个楼栋位置的分类型损伤计数
+  generate_recent_inspections() —— 最近8条巡检日志
+  generate_activity_feed()     —— 6条近期动态
+  generate_report_entries()    —— 25条报告存档记录
 """
 
 from __future__ import annotations
@@ -12,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 
-# ── Seeds (documented, not magic numbers) ──────────────────────────────────────
+# ── 随机种子（固定值，保证演示数据每次相同）──
 SEED_TREND = 42
 SEED_CONFIDENCE = 42
 SEED_LOCATION = 42
@@ -131,16 +142,17 @@ def generate_report_entries(n: int = 25) -> list[dict]:
 
 
 class DemoDataProvider:
-    """Provides all demo data with lazy initialization.
+    """演示数据提供器 —— 懒加载 + 缓存。
+
+    所有属性首次访问时计算，后续返回缓存值。
+    单例由 Streamlit 的 @st.cache_resource 在 app.py 中管理。
 
     Usage::
 
         provider = DemoDataProvider()
-        trend = provider.trend_data
-        class_dist = provider.class_distribution
+        trend = provider.trend_data          # pd.DataFrame
+        class_dist = provider.class_distribution  # dict
         ...
-
-    All properties are computed once on first access and cached.
     """
 
     def __init__(self) -> None:

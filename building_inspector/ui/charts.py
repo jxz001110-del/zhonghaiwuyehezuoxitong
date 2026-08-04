@@ -1,7 +1,21 @@
-"""Chart factory functions for Plotly visualizations.
+"""Plotly 图表工厂函数。
 
-All charts follow a consistent dark theme and are parameterized
-so pages can request specific charts without repeating boilerplate.
+所有图表遵循统一的深色主题（暗色背景，适配 Streamlit dark 主题），
+通过参数化设计让各页面直接调用，无需重复编写图表配置样板代码。
+
+基础配置:
+  PLOTLY_BASE_LAYOUT  —— 全局布局模板（暗色主题、网格线、字体等）
+  CHART_DISPLAY_CONFIG —— 显示配置（隐藏 Plotly 工具栏）
+  make_layout()        —— 创建定制布局的辅助函数
+
+图表类型:
+  area_chart()             —— 面积图（检测趋势）
+  line_chart()             —— 折线图（带多项式趋势线）
+  donut_chart()            —— 环形图（类别分布）
+  confidence_histogram()   —— 直方图（置信度分布）
+  horizontal_bar_chart()   —— 水平堆叠条形图（位置排行）
+  confidence_bar_chart()   —— 信心度条形图（单次检测明细）
+  render_chart()           —— 统一的图表渲染入口
 """
 
 from __future__ import annotations
@@ -255,8 +269,13 @@ def confidence_bar_chart(
     if height is None:
         height = CHART_HEIGHTS["confidence"]
 
+    # Detect column names: caller may use "Detection"/"Confidence" (English)
+    # or "检测项"/"置信度" (Chinese).  Normalise to the Chinese convention
+    # that plotly labels expect.
+    x_col = "检测项" if "检测项" in detections_df.columns else "Detection"
+    y_col = "置信度" if "置信度" in detections_df.columns else "Confidence"
     fig = px.bar(
-        detections_df, x="检测项", y="置信度", color="置信度",
+        detections_df, x=x_col, y=y_col, color=y_col,
         color_continuous_scale=["#f97316", "#eab308", "#22c55e"],
         range_color=[0, 1],
     )

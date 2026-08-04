@@ -1,12 +1,26 @@
-"""Detection class definitions and visual constants.
+"""检测类别定义与可视化常量。
 
-All detection class metadata is centralized here. Adding a new detection
-category requires only ONE change: add an entry to CLASS_DEFINITIONS.
+所有检测类别的元数据集中在此模块。新增检测类别只需在 CLASS_DEFINITIONS
+中添加一条记录，其余查找表（CLASS_ID_TO_NAME、CLASS_ID_TO_COLOR_BGR 等）
+自动生成，无需手动维护。
+
+设计原则: 单一数据源（Single Source of Truth）—— 所有派生查找表从
+CLASS_DEFINITIONS 自动计算，避免数据不一致。
+
+模块导出的常量:
+  类别相关: CLASS_DEFINITIONS, CLASS_ID_TO_NAME, CLASS_ID_TO_COLOR_BGR,
+            CLASS_NAME_TO_ICON, CLASS_NAME_TO_CSS_COLOR
+  阈值相关: SEVERITY, classify_severity(), severity_icon()
+  图表配置: CHART_HEIGHTS
+  PDF配置:  PDF_IMAGE_WIDTH/HEIGHT, PDF_MAX_IMAGES
+  限制常量: MAX_UPLOAD_SIZE_BYTES, MAX_IMAGE_DIMENSION, MAX_BATCH_SIZE 等
+  字体路径: CJK_FONT_CANDIDATES
 """
 
 from building_inspector.core.types import DetectionClass, SeverityThresholds
 
-# ── Detection Classes ──────────────────────────────────────────────────────────
+# ── 检测类别定义（4类：裂缝、脱皮、醉酒行人、入侵人员）──
+# 每个类别包含: ID、中文名称、emoji图标、BGR绘制颜色、CSS颜色
 CLASS_DEFINITIONS: dict[int, DetectionClass] = {
     0: DetectionClass(
         id=0,
@@ -38,7 +52,7 @@ CLASS_DEFINITIONS: dict[int, DetectionClass] = {
     ),
 }
 
-# Derived lookup tables (computed once at import)
+# 派生查找表（在 import 时自动计算，避免手动维护）
 CLASS_ID_TO_NAME: dict[int, str] = {c.id: c.name for c in CLASS_DEFINITIONS.values()}
 CLASS_ID_TO_COLOR_BGR: dict[int, tuple[int, int, int]] = {
     c.id: c.color_bgr for c in CLASS_DEFINITIONS.values()
@@ -48,7 +62,7 @@ CLASS_NAME_TO_CSS_COLOR: dict[str, str] = {
     c.name: c.color_css for c in CLASS_DEFINITIONS.values()
 }
 
-# ── Severity Thresholds ────────────────────────────────────────────────────────
+# ── 严重程度阈值（严重 > 20 处，一般 > 5 处，否则良好）──
 SEVERITY = SeverityThresholds()
 
 
@@ -73,7 +87,7 @@ def severity_icon(severity: str) -> str:
     return {"严重": "🔴", "一般": "🟡", "良好": "🟢"}.get(severity, "⚪")
 
 
-# ── Chart Configuration ────────────────────────────────────────────────────────
+# ── 图表配置（Plotly 图表高度，像素）──
 CHART_HEIGHTS = {
     "trend": 350,
     "pie": 350,
@@ -84,23 +98,23 @@ CHART_HEIGHTS = {
     "confidence": 250,
 }
 
-# ── PDF Configuration ──────────────────────────────────────────────────────────
-PDF_IMAGE_WIDTH = 170
-PDF_IMAGE_MAX_HEIGHT = 240
-PDF_IMAGE_MIN_HEIGHT = 40
-PDF_MAX_IMAGES = 15
+# ── PDF 报告配置 ──
+PDF_IMAGE_WIDTH = 170       # PDF 中图片宽度 (mm)
+PDF_IMAGE_MAX_HEIGHT = 240  # PDF 中图片最大高度 (mm)
+PDF_IMAGE_MIN_HEIGHT = 40   # PDF 中图片最小高度 (mm)
+PDF_MAX_IMAGES = 15         # 单份报告最多嵌入图片数
 
-# ── Limits ─────────────────────────────────────────────────────────────────────
-MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
-MAX_IMAGE_DIMENSION = 2048  # pixels
-MAX_BATCH_SIZE = 50
-MAX_LIVE_DURATION_SECONDS = 3600  # 1 hour
-ALERT_LOG_MAXLEN = 200
+# ── 系统限制 ──
+MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024  # 单张图片上传上限: 10 MB
+MAX_IMAGE_DIMENSION = 2048  # 图片最大边长 (像素)，超限自动缩放
+MAX_BATCH_SIZE = 50         # 批量巡检最大图片数
+MAX_LIVE_DURATION_SECONDS = 3600  # 实时监控最大运行时长: 1 小时
+ALERT_LOG_MAXLEN = 200      # 告警日志最大条数
 
-# ── Font Paths ─────────────────────────────────────────────────────────────────
+# ── 中文字体路径候选列表（按平台顺序查找）──
 CJK_FONT_CANDIDATES = [
     "C:/Windows/Fonts/msyh.ttc",  # Microsoft YaHei (Windows)
-    "C:/Windows/Fonts/simhei.ttf",  # SimHei (Windows fallback)
+    "C:/Windows/Fonts/simhei.ttf",  # SimHei (Windows 备用)
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",  # Noto (Linux)
     "/System/Library/Fonts/PingFang.ttc",  # PingFang (macOS)
 ]

@@ -1,4 +1,16 @@
-"""Image I/O utilities: decode, validate, resize, encode."""
+"""图像 I/O 工具 —— 编解码、格式校验、缩放、编码。
+
+核心函数:
+  decode_image_bytes()  —— 将原始字节解码为 BGR numpy 数组
+  validate_image_bytes() —— 校验上传图片：文件大小 + 魔数检验
+  resize_if_needed()     —— 超限图片等比缩放（保持长宽比）
+  encode_image_bytes()   —— 将 numpy 图片编码为 JPEG/PNG 字节流
+
+安全设计:
+  - 魔数检验: 检查 JPEG (FF D8)、PNG (89 50 4E 47)、BMP (42 4D)
+  - 文件大小上限: MAX_UPLOAD_SIZE_BYTES (10 MB)
+  - 尺寸上限:    MAX_IMAGE_DIMENSION (2048px)，超限自动缩放
+"""
 
 from __future__ import annotations
 

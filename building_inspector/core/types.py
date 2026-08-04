@@ -1,4 +1,15 @@
-"""Core domain types for Building Inspector."""
+"""核心域数据类型 —— 纯数据类，无依赖。
+
+所有检测相关的数据结构集中定义于此，不依赖 Streamlit、OpenCV 等外部库。
+便于单元测试和服务间数据传递。
+
+数据类:
+  DetectionClass      —— 检测类别定义（ID、名称、图标、颜色），不可变
+  Detection            —— 单条检测结果（类别名、置信度、边界框），不可变
+  DetectionResult      —— 一次检测运行的结果聚合（包含所有检测列表 + 统计）
+  SeverityThresholds   —— 严重程度分级阈值，不可变
+  ReportMetadata       —— 巡检报告元数据，不可变
+"""
 
 from dataclasses import dataclass, field
 
@@ -57,10 +68,12 @@ class DetectionResult:
 
     @property
     def total_count(self) -> int:
+        """检测总数（便捷属性）。"""
         return len(self.detections)
 
     @property
     def class_counts(self) -> dict[str, int]:
+        """按类别统计检测数，如 {'裂缝': 5, '脱皮': 3}。"""
         counts: dict[str, int] = {}
         for d in self.detections:
             counts[d.class_name] = counts.get(d.class_name, 0) + 1
@@ -69,11 +82,16 @@ class DetectionResult:
 
 @dataclass(frozen=True)
 class SeverityThresholds:
-    """Thresholds for classifying inspection severity."""
+    """巡检严重程度分级阈值。
+
+    分类规则:
+      - 损伤数 > 20 → '严重' (红色)
+      - 损伤数 > 5  → '一般' (黄色)
+      - 否则        → '良好' (绿色)
+    """
 
     severe: int = 20
     moderate: int = 5
-    # Above severe → '严重', above moderate → '一般', else → '良好'
 
 
 @dataclass(frozen=True)

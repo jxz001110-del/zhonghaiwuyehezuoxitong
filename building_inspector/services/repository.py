@@ -1,8 +1,16 @@
-"""Repository abstractions for data access.
+"""数据仓库抽象层 —— 定义数据访问接口（Protocol 类）。
 
-Defines Protocol classes for dependency injection.
-Current implementation: DemoDataRepository (in-memory fake data).
-Future: DatabaseRepository (SQLite/PostgreSQL), APIRepository, etc.
+使用 Python Protocol 实现依赖注入，页面依赖接口而非具体实现。
+当前实现: DemoDataRepository（内存假数据）
+未来扩展: DatabaseRepository (SQLite/PostgreSQL)、APIRepository 等
+
+接口定义:
+  AnalyticsRepository    —— 分析数据查询（趋势、分布、置信度、位置）
+  InspectionRepository   —— 巡检记录查询（最近巡检、动态信息流）
+  ReportRepository       —— 报告存档查询（搜索、删除）
+
+注意: 当前阶段这些 Protocol 仅定义契约，实际页面直接使用 DemoDataProvider。
+     未来接入真实数据库时，只需提供符合 Protocol 的实现即可无缝切换。
 """
 
 from __future__ import annotations

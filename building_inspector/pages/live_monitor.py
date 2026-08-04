@@ -1,4 +1,14 @@
-"""实时监控 —— 摄像头实时 AI 检测与入侵告警."""
+"""实时监控 —— 摄像头实时 AI 检测与入侵告警。
+
+功能要点:
+  1. 灵敏度三档可选（高/中/低 → 置信度 0.25/0.4/0.6）
+  2. 仅告警模式：只显示入侵类（醉酒行人+入侵人员）检测框
+  3. 每3帧检测一次以提升性能（帧率约 20 FPS）
+  4. 告警日志（队列容量 ALERT_LOG_MAXLEN=200）
+  5. 自动停止（MAX_LIVE_DURATION_SECONDS=3600s，即1小时上限）
+
+摄像头源: 由 CameraConfig.source_identifier 决定（本地索引或 RTSP URL）
+"""
 
 from __future__ import annotations
 
@@ -49,6 +59,13 @@ def render_live_monitor(config: AppConfig, model: object, model_loaded: bool) ->
         st.error(f"无法打开摄像头：{source}")
         return
 
+    # Initialize all variables before the try block so they are always
+    # defined for the post-loop statistics section (finally or after try).
+    start_time = time.time()
+    frame_count = 0
+    det_count_total = 0
+    alert_log: deque[str] = deque(maxlen=ALERT_LOG_MAXLEN)
+
     try:
         st.markdown("""
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
@@ -60,10 +77,6 @@ def render_live_monitor(config: AppConfig, model: object, model_loaded: bool) ->
         placeholder = st.empty()
         alert_box = st.empty()
         stats_box = st.empty()
-        alert_log: deque[str] = deque(maxlen=ALERT_LOG_MAXLEN)
-        frame_count = 0
-        det_count_total = 0
-        start_time = time.time()
 
         while run and (time.time() - start_time) < MAX_LIVE_DURATION_SECONDS:
             ret, frame = cap.read()
@@ -72,7 +85,7 @@ def render_live_monitor(config: AppConfig, model: object, model_loaded: bool) ->
                 break
 
             frame_count += 1
-            # 每3帧检测一次以提升性能
+            # 每隔3帧执行一次推理（平衡实时性与性能）
             detections = []
             if frame_count % 3 == 0:
                 try:
@@ -83,9 +96,10 @@ def render_live_monitor(config: AppConfig, model: object, model_loaded: bool) ->
 
             intruder_dets = filter_intruder_detections(detections, min_confidence=0.4)
 
-            # 仅在有内容需要显示时才画框
+            # 仅告警模式: 只绘制入侵类检测框（醉酒行人+入侵人员）；否则绘制全部检测
             if (alert_only and intruder_dets) or not alert_only:
-                ann = annotate_image(frame, detections)
+                draw_targets = intruder_dets if alert_only else detections
+                ann = annotate_image(frame, draw_targets)
                 placeholder.image(ann, channels="BGR", use_container_width=True)
 
             # 告警日志

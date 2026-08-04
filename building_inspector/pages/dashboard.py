@@ -1,4 +1,11 @@
-"""仪表盘 —— 系统健康总览与近期活动."""
+"""仪表盘 —— 系统健康总览与近期活动。
+
+页面布局（由上到下）:
+  1. 系统状态卡片 ×5（检测总数、平均置信度、近期巡检、严重告警、模型状态）
+  2. 图表行（检测趋势面积图 + 类别分布环形图）
+  3. 快捷操作 + 最近巡检记录表
+  4. 底部统计（监控楼栋数、已处理图片、已生成报告、系统运行天数）
+"""
 
 from __future__ import annotations
 
@@ -12,10 +19,10 @@ from building_inspector.ui.components import page_header, severity_badge
 
 
 def render_dashboard(config: AppConfig, model_loaded: bool, demo: DemoDataProvider) -> None:
-    """渲染仪表盘页面。"""
+    """渲染仪表盘页面 —— 系统健康总览、关键图表、快捷入口与巡检记录。"""
     page_header("🏠", "仪表盘", "实时物业巡检概览与系统健康状态")
 
-    # ── 第一行：系统状态卡片 ──
+    # ── 第一行：5个系统状态卡片 ──
     class_dist = demo.class_distribution
     total_detections = sum(class_dist.values())
     avg_conf = demo.confidence_samples["confidence"].mean()

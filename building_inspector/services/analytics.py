@@ -1,7 +1,16 @@
-"""Pure analytics computation functions.
+"""纯函数分析计算模块。
 
-All functions are side-effect-free and take data as input → return computed results.
-This makes them trivially testable without any Streamlit or model dependencies.
+所有函数均为纯函数（无副作用），接收数据输入 → 返回计算结果。
+无需 Streamlit 或模型依赖，可直接单元测试。
+
+核心函数:
+  compute_class_counts()        —— 按类别统计检测数量
+  compute_avg_confidence()      —— 计算平均置信度
+  compute_confidence_stats()    —— 置信度四指标统计（min/max/mean/median）
+  build_detection_dataframe()   —— 将 Detection 列表转为展示用 DataFrame
+  filter_detections_by_confidence() —— 按置信度阈值过滤
+  filter_intruder_detections()  —— 过滤入侵相关检测（醉酒行人+入侵人员）
+  add_polynomial_trendline()    —— 多项式趋势线拟合
 """
 
 from __future__ import annotations

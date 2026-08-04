@@ -1,4 +1,16 @@
-"""Detection: YOLO inference and bounding-box annotation with CJK text support."""
+"""检测推理与标注 —— YOLO 推理 + 中文标注绘制。
+
+核心函数:
+  run_inference()   —— 对单张图片执行 YOLO 推理，返回 Detection 列表
+  annotate_image()  —— 在图片副本上绘制边界框和中文标签
+  detect() / draw_boxes() —— 向后兼容别名
+
+技术要点:
+  1. 中文标注使用 PIL/Pillow 而非 OpenCV putText，
+     因为 OpenCV Hershey 字体不支持 CJK 字符
+  2. 通过 CJK_FONT_CANDIDATES 自动探测系统可用的中文字体
+  3. 字体加载结果缓存为模块级变量，避免重复文件 I/O
+"""
 
 from __future__ import annotations
 
@@ -17,12 +29,12 @@ logger = logging.getLogger(__name__)
 # Default color for unknown class IDs
 _DEFAULT_COLOR_BGR = (0, 255, 0)  # Green
 
-# ── CJK Font loading ──────────────────────────────────────────────────────────
-_CJK_FONT: ImageFont.FreeTypeFont | None = None
-_FONT_SIZE = 18
+# ── 中文字体加载（模块级缓存，避免重复文件 I/O）──
+_CJK_FONT: ImageFont.ImageFont | ImageFont.FreeTypeFont | None = None
+_FONT_SIZE = 18  # 标注文字字号
 
 
-def _get_cjk_font() -> ImageFont.FreeTypeFont:
+def _get_cjk_font() -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
     """Load a CJK-capable font, with caching. Falls back to default on failure."""
     global _CJK_FONT
     if _CJK_FONT is not None:
@@ -94,24 +106,30 @@ def annotate_image(
     detections: list[Detection],
     thickness: int = 2,
 ) -> np.ndarray:
-    """Draw bounding boxes and CJK labels on a copy of the image.
+    """在图片副本上绘制边界框和中文标签。
 
-    Uses PIL/Pillow for CJK-capable text rendering.
-    OpenCV Hershey fonts do not support Chinese characters.
+    使用 PIL/Pillow 渲染中文标注文字（OpenCV 的 Hershey 字体不支持 CJK 字符）。
+
+    绘制步骤:
+      1. 将 BGR → RGB，转为 PIL Image
+      2. 对每条检测结果:
+         a. 绘制矩形边界框（按类别取色）
+         b. 在框上方绘制填充标签（"类别名 置信度"）
+      3. 转回 BGR 返回
 
     Args:
-        image: Input BGR image (not modified).
-        detections: List of detections to draw.
-        thickness: Line thickness for bounding boxes.
+        image: 输入 BGR 图片（不会被修改）
+        detections: 检测结果列表
+        thickness: 边界框线宽
 
     Returns:
-        Annotated BGR image (new copy).
+        标注后的 BGR 图片（新副本）
     """
-    output = image.copy()
     if not detections:
-        return output
+        return image.copy()
 
-    # Convert BGR → RGB for PIL
+    # 全程使用 PIL 绘制以确保 CJK 文字正常显示
+    output = image.copy()
     rgb = cv2.cvtColor(output, cv2.COLOR_BGR2RGB)
     pil_img = Image.fromarray(rgb)
     draw = ImageDraw.Draw(pil_img)
@@ -120,64 +138,29 @@ def annotate_image(
     for det in detections:
         x1, y1, x2, y2 = det.bbox
         color_bgr = CLASS_ID_TO_COLOR_BGR.get(det.class_id, _DEFAULT_COLOR_BGR)
-        # PIL uses RGB
+        # PIL 使用 RGB 颜色空间，需要转换
         color_rgb = (color_bgr[2], color_bgr[1], color_bgr[0])
 
-        # Draw bounding box with OpenCV (simpler for rectangles)
-        cv2.rectangle(output, (x1, y1), (x2, y2), color_bgr, thickness)
+        # 边界框
+        draw.rectangle([(x1, y1), (x2, y2)], outline=color_rgb, width=thickness)
 
-        # Draw label with PIL for CJK support
+        # 标签: "类别名 0.95"
         label = f"{det.class_name} {det.confidence:.2f}"
         bbox = draw.textbbox((0, 0), label, font=font)
-        text_w = bbox[2] - bbox[0]
-        text_h = bbox[3] - bbox[1]
+        text_w = bbox[2] - bbox[0]  # 文字宽度
+        text_h = bbox[3] - bbox[1]  # 文字高度
+        label_y = max(0, y1 - text_h - 8)  # 标签在框上方8px，不低于图片上边界
 
-        label_y = max(0, y1 - text_h - 8)
-
-        # Fill label background on PIL image
+        # 填充背景矩形
         draw.rectangle(
             [(x1, label_y), (x1 + text_w + 6, y1)],
             fill=color_rgb,
         )
-        # Draw white text
+        # 白色文字
         draw.text((x1 + 3, label_y), label, fill=(255, 255, 255), font=font)
 
-    # Convert PIL RGB back to BGR numpy
-    result_rgb = np.array(pil_img)
-    result_bgr = cv2.cvtColor(result_rgb, cv2.COLOR_RGB2BGR)
-
-    # Copy OpenCV-drawn boxes (on `output`) onto the PIL-annotated result
-    # Since boxes are drawn on `output` and labels on PIL, we merge:
-    # Just use PIL result (boxes on output are already drawn before PIL conversion)
-    # Actually we drew on output BEFORE converting to PIL, so we need to redraw
-    # Simplest approach: draw everything with PIL
-    output2 = image.copy()
-    rgb2 = cv2.cvtColor(output2, cv2.COLOR_BGR2RGB)
-    pil_img2 = Image.fromarray(rgb2)
-    draw2 = ImageDraw.Draw(pil_img2)
-
-    for det in detections:
-        x1, y1, x2, y2 = det.bbox
-        color_bgr = CLASS_ID_TO_COLOR_BGR.get(det.class_id, _DEFAULT_COLOR_BGR)
-        color_rgb = (color_bgr[2], color_bgr[1], color_bgr[0])
-
-        # Box
-        draw2.rectangle([(x1, y1), (x2, y2)], outline=color_rgb, width=thickness)
-
-        # Label
-        label = f"{det.class_name} {det.confidence:.2f}"
-        bbox = draw2.textbbox((0, 0), label, font=font)
-        text_w = bbox[2] - bbox[0]
-        text_h = bbox[3] - bbox[1]
-        label_y = max(0, y1 - text_h - 8)
-
-        draw2.rectangle(
-            [(x1, label_y), (x1 + text_w + 6, y1)],
-            fill=color_rgb,
-        )
-        draw2.text((x1 + 3, label_y), label, fill=(255, 255, 255), font=font)
-
-    result = cv2.cvtColor(np.array(pil_img2), cv2.COLOR_RGB2BGR)
+    # 转回 BGR 返回
+    result = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
     return result
 
 

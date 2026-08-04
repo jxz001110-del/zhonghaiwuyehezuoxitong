@@ -1,4 +1,13 @@
-"""UI theme loader — reads CSS from file and injects into Streamlit."""
+"""UI 主题加载器 —— 从 static/theme.css 读取 CSS 并注入 Streamlit 页面。
+
+核心函数:
+  load_theme()    —— 加载主题 CSS（首次读取后缓存在全局变量）
+  inject_theme()  —— 将 CSS 注入当前页面（在 st.set_page_config 之后调用）
+
+设计说明:
+  - CSS 文件独立于代码，方便设计师调整样式无需修改 Python
+  - 全局缓存避免每次 rerun 都读取文件
+"""
 
 from pathlib import Path
 
