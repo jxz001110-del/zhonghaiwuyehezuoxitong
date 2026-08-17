@@ -1,0 +1,169 @@
+"""检测推理与标注 —— YOLO 推理 + 中文标注绘制。
+
+核心函数:
+  run_inference()   —— 对单张图片执行 YOLO 推理，返回 Detection 列表
+  annotate_image()  —— 在图片副本上绘制边界框和中文标签
+  detect() / draw_boxes() —— 向后兼容别名
+
+技术要点:
+  1. 中文标注使用 PIL/Pillow 而非 OpenCV putText，
+     因为 OpenCV Hershey 字体不支持 CJK 字符
+  2. 通过 CJK_FONT_CANDIDATES 自动探测系统可用的中文字体
+  3. 字体加载结果缓存为模块级变量，避免重复文件 I/O
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from building_inspector.core.types import Detection
+from building_inspector.core.constants import CLASS_ID_TO_NAME, CLASS_ID_TO_COLOR_BGR, CJK_FONT_CANDIDATES
+
+logger = logging.getLogger(__name__)
+
+# Default color for unknown class IDs
+_DEFAULT_COLOR_BGR = (0, 255, 0)  # Green
+
+# ── 中文字体加载（模块级缓存，避免重复文件 I/O）──
+_CJK_FONT: ImageFont.ImageFont | ImageFont.FreeTypeFont | None = None
+_FONT_SIZE = 18  # 标注文字字号
+
+
+def _get_cjk_font() -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
+    """Load a CJK-capable font, with caching. Falls back to default on failure."""
+    global _CJK_FONT
+    if _CJK_FONT is not None:
+        return _CJK_FONT
+    for path in CJK_FONT_CANDIDATES:
+        if os.path.exists(path):
+            try:
+                _CJK_FONT = ImageFont.truetype(path, _FONT_SIZE)
+                logger.info("Loaded CJK font for annotation: %s", path)
+                return _CJK_FONT
+            except Exception:
+                continue
+    logger.warning("No CJK font found; Chinese labels will render as empty boxes.")
+    _CJK_FONT = ImageFont.load_default()
+    return _CJK_FONT
+
+
+def run_inference(
+    model: object,
+    image: np.ndarray,
+    confidence: float = 0.5,
+    iou: float = 0.45,
+) -> list[Detection]:
+    """Run YOLO inference on a single image.
+
+    Args:
+        model: Loaded YOLO model instance.
+        image: Input image as a BGR numpy array.
+        confidence: Detection confidence threshold.
+        iou: NMS IOU threshold.
+
+    Returns:
+        List of ``Detection`` objects (empty if model is None or nothing found).
+
+    Raises:
+        Does not raise — catches and logs all exceptions, returns empty list.
+    """
+    if model is None:
+        return []
+
+    try:
+        results = model(image, conf=confidence, iou=iou, verbose=False)
+    except Exception:
+        logger.exception("YOLO inference failed.")
+        return []
+
+    detections: list[Detection] = []
+    boxes = results[0].boxes
+    if boxes is None:
+        return detections
+
+    for box in boxes:
+        class_id = int(box.cls.item())
+        class_name = CLASS_ID_TO_NAME.get(class_id, str(class_id))
+        detections.append(
+            Detection(
+                class_name=class_name,
+                class_id=class_id,
+                confidence=float(box.conf.item()),
+                bbox=tuple(int(v) for v in box.xyxy[0]),
+            )
+        )
+
+    return detections
+
+
+def annotate_image(
+    image: np.ndarray,
+    detections: list[Detection],
+    thickness: int = 2,
+) -> np.ndarray:
+    """在图片副本上绘制边界框和中文标签。
+
+    使用 PIL/Pillow 渲染中文标注文字（OpenCV 的 Hershey 字体不支持 CJK 字符）。
+
+    绘制步骤:
+      1. 将 BGR → RGB，转为 PIL Image
+      2. 对每条检测结果:
+         a. 绘制矩形边界框（按类别取色）
+         b. 在框上方绘制填充标签（"类别名 置信度"）
+      3. 转回 BGR 返回
+
+    Args:
+        image: 输入 BGR 图片（不会被修改）
+        detections: 检测结果列表
+        thickness: 边界框线宽
+
+    Returns:
+        标注后的 BGR 图片（新副本）
+    """
+    if not detections:
+        return image.copy()
+
+    # 全程使用 PIL 绘制以确保 CJK 文字正常显示
+    output = image.copy()
+    rgb = cv2.cvtColor(output, cv2.COLOR_BGR2RGB)
+    pil_img = Image.fromarray(rgb)
+    draw = ImageDraw.Draw(pil_img)
+    font = _get_cjk_font()
+
+    for det in detections:
+        x1, y1, x2, y2 = det.bbox
+        color_bgr = CLASS_ID_TO_COLOR_BGR.get(det.class_id, _DEFAULT_COLOR_BGR)
+        # PIL 使用 RGB 颜色空间，需要转换
+        color_rgb = (color_bgr[2], color_bgr[1], color_bgr[0])
+
+        # 边界框
+        draw.rectangle([(x1, y1), (x2, y2)], outline=color_rgb, width=thickness)
+
+        # 标签: "类别名 0.95"
+        label = f"{det.class_name} {det.confidence:.2f}"
+        bbox = draw.textbbox((0, 0), label, font=font)
+        text_w = bbox[2] - bbox[0]  # 文字宽度
+        text_h = bbox[3] - bbox[1]  # 文字高度
+        label_y = max(0, y1 - text_h - 8)  # 标签在框上方8px，不低于图片上边界
+
+        # 填充背景矩形
+        draw.rectangle(
+            [(x1, label_y), (x1 + text_w + 6, y1)],
+            fill=color_rgb,
+        )
+        # 白色文字
+        draw.text((x1 + 3, label_y), label, fill=(255, 255, 255), font=font)
+
+    # 转回 BGR 返回
+    result = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
+    return result
+
+
+# Legacy-compatible aliases (for gradual migration)
+detect = run_inference
+draw_boxes = annotate_image

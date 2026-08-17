@@ -1,0 +1,9 @@
+ultralytics>=8.3,<8.4
+streamlit>=1.35,<2.0
+opencv-python>=4.8,<4.11
+numpy>=1.24,<2.0
+PyYAML>=6.0,<7.0
+fpdf2>=2.7,<3.0
+plotly>=5.0,<6.0
+pandas>=1.5,<3.0
+openai>=1.0,<2.0
