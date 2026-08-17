@@ -61,7 +61,7 @@ _PRESET_INFO: dict[str, dict[str, str]] = {
     "building_c": {"name": "建筑C栋", "desc": "L形商业建筑 · 低层商场"},
 }
 
-_MAX_UPLOAD_MB = 20           # 3D模型文件上传上限
+_MAX_UPLOAD_MB = 500          # 3D模型文件上传上限
 _MAX_UPLOAD_BYTES = _MAX_UPLOAD_MB * 1024 * 1024
 # 3D模型格式到 MIME 类型的映射
 _MIME_MAP: dict[str, str] = {
@@ -402,21 +402,20 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
     // Scene
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#0f172a');
-    scene.fog = new THREE.Fog('#0f172a', 35, 120);
+    //scene.fog = new THREE.Fog('#0f172a', 35, 120);
 
-    // Camera
-    const camera = new THREE.PerspectiveCamera(50, container.clientWidth/container.clientHeight, 0.1, 300);
+    // Camera：
+    const camera = new THREE.PerspectiveCamera(50, container.clientWidth/container.clientHeight, 0.1, 5000);
     camera.position.set(14, 11, 16);
     camera.lookAt(0, 3, 0);
 
-    // Controls
+    // Controls：
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.target.set(0, 3, 0);
     controls.minDistance = 2;
-    controls.maxDistance = 80;
-    controls.maxPolarAngle = Math.PI * 0.85;
+    controls.maxDistance = 3000; 
     controls.update();
 
     // Lighting
@@ -466,7 +465,8 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
         box.getSize(size);
         const maxDim = Math.max(size.x, size.y, size.z);
         const fov = camera.fov * (Math.PI / 180);
-        const dist = (maxDim / 2) / Math.tan(fov / 2) * 1.6;
+        // 将原先的 1.6 放大系数改为 2.5，让初始镜头离建筑更远，包容整个画面
+        const dist = (maxDim / 2) / Math.tan(fov / 2) * 2.5; 
         controls.target.copy(center);
         camera.position.set(center.x + dist*0.65, center.y + dist*0.45, center.z + dist*0.65);
         controls.update();
@@ -610,8 +610,19 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
 
         if (route.length === 0) return;
 
-        const waypointGeom = new THREE.SphereGeometry(0.22, 16, 16);
-        const startGeom = new THREE.SphereGeometry(0.3, 16, 16);
+        // 🌟 新增：动态计算放大倍数。根据大楼尺寸，自适应放大点位！
+        let scaleMult = 1.0;
+        const box = new THREE.Box3().setFromObject(modelGroup);
+        if (!box.isEmpty()) {{
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maxDim = Math.max(size.x, size.y, size.z);
+            scaleMult = Math.max(1.0, maxDim / 20.0); // 大楼越庞大，点位球就越大
+        }}
+
+        // 把基础大小乘以动态倍数
+        const waypointGeom = new THREE.SphereGeometry(0.22 * scaleMult, 16, 16);
+        const startGeom = new THREE.SphereGeometry(0.35 * scaleMult, 16, 16);
 
         const positions = [];
         for (const wp of route) {{
@@ -632,8 +643,8 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
             sphere.position.copy(pos);
             routeGroup.add(sphere);
 
-            // Ring
-            const ringGeom = new THREE.TorusGeometry(0.28, 0.025, 8, 24);
+            // Ring (也跟着放大)
+            const ringGeom = new THREE.TorusGeometry(0.28 * scaleMult, 0.03 * scaleMult, 8, 24);
             const ringMat = new THREE.MeshBasicMaterial({{
                 color: color, transparent: true, opacity: 0.7
             }});
@@ -642,7 +653,7 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
             ring.userData.isRing = true;
             routeGroup.add(ring);
 
-            // Label sprite
+            // Label sprite (编号字号也跟着放大)
             const canvas = document.createElement('canvas');
             canvas.width = 64; canvas.height = 64;
             const ctx = canvas.getContext('2d');
@@ -655,12 +666,13 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
             tex.minFilter = THREE.LinearFilter;
             const spriteMat = new THREE.SpriteMaterial({{ map: tex, transparent: true, depthTest: true }});
             const sprite = new THREE.Sprite(spriteMat);
-            sprite.position.copy(pos).add(new THREE.Vector3(0, 0.5, 0));
-            sprite.scale.set(0.8, 0.8, 1);
+            sprite.position.copy(pos).add(new THREE.Vector3(0, 0.6 * scaleMult, 0));
+            // 数字倍数放大，更加清晰可见
+            sprite.scale.set(1.5 * scaleMult, 1.5 * scaleMult, 1); 
             routeGroup.add(sprite);
         }}
 
-        // Polyline connecting waypoints
+        // 连线代码（保持原样）
         if (positions.length >= 2) {{
             const lineGeom = new THREE.BufferGeometry().setFromPoints(positions);
             const lineMat = new THREE.LineBasicMaterial({{
@@ -668,7 +680,6 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
             }});
             routeGroup.add(new THREE.Line(lineGeom, lineMat));
 
-            // Dashed line overlay for better visibility
             const dashMat = new THREE.LineDashedMaterial({{
                 color: '#ffffff', transparent: true, opacity: 0.35,
                 dashSize: 1.0, gapSize: 0.6, depthTest: true
@@ -957,6 +968,14 @@ def _render_step3_route_generation() -> None:
     st.markdown("### 🗺️ 路线生成")
     st.markdown("基于巡检参数生成飞行路线，并在 3D 模型上可视化")
 
+    # ======== 这是新增的：让用户选算法 ========
+    engine_choice = st.radio(
+        "请选择路径规划引擎：",
+        ["标准环绕模式 (基于基础几何特征)", "智能拓扑自适应模式 (NavMesh + GA 全局优化)"],
+        horizontal=True
+    )
+    # =======================================
+
     if not st.button("🔄 生成/重新生成路线", type="primary", use_container_width=True):
         if not st.session_state["_wf_route_generated"]:
             st.info("👆 点击上方按钮生成巡检路线")
@@ -964,17 +983,61 @@ def _render_step3_route_generation() -> None:
         # 路线已存在，继续执行下方可视化逻辑（用户可能是从其他步骤返回）
 
     with st.spinner("正在计算最优巡检路线..."):
-        time.sleep(0.5)  # 模拟计算时间（未来替换为真实路径规划算法）
-        route = path_planning_interface(
-            model_data=st.session_state["_wf_model_data"],
-            num_points=st.session_state["_wf_num_points"],
-            photos_per_point=st.session_state["_wf_photos_per_point"],
-            flight_speed=st.session_state["_wf_flight_speed"],
-            wall_distance=st.session_state["_wf_wall_distance"],
-            camera_angle=st.session_state["_wf_camera_angle"],
-            no_fly_zones=st.session_state["_wf_no_fly_zones"],
-            seed=42,
-        )
+        md = st.session_state["_wf_model_data"]
+
+        # 判断用户选了哪个引擎
+        if "标准" in engine_choice:
+
+            import time
+            time.sleep(0.5)
+            route = path_planning_interface(
+                model_data=md,
+                num_points=st.session_state["_wf_num_points"],
+                photos_per_point=st.session_state["_wf_photos_per_point"],
+                flight_speed=st.session_state["_wf_flight_speed"],
+                wall_distance=st.session_state["_wf_wall_distance"],
+                camera_angle=st.session_state["_wf_camera_angle"],
+                no_fly_zones=st.session_state["_wf_no_fly_zones"],
+                seed=42,
+            )
+        else:
+
+            import tempfile
+            import os
+            import base64
+            from building_inspector.services.uav_planner import get_advanced_route
+
+            # 准备模型文件给你的算法
+            if md["type"] == "preset":
+                from building_inspector.pages.model_viewer import _PRESET_INFO
+                temp_model_path = _PRESET_INFO[md["preset"]].get("file", "")
+                need_delete = False
+            else:
+                b64_data = md["dataUrl"].split(",")[1]
+                file_bytes = base64.b64decode(b64_data)
+                suffix = f".{md['format']}"
+                with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                    tmp.write(file_bytes)
+                    temp_model_path = tmp.name
+                need_delete = True
+
+            # 把网页里的参数喂给你的算法
+            route = get_advanced_route(
+                model_path=temp_model_path,
+                num_points=st.session_state["_wf_num_points"],
+                flight_speed=st.session_state["_wf_flight_speed"],
+                wall_distance=st.session_state["_wf_wall_distance"],
+                photos_per_point=st.session_state["_wf_photos_per_point"],
+                camera_angle=st.session_state["_wf_camera_angle"]
+            )
+
+            # 删掉临时文件
+            if need_delete:
+                try:
+                    os.remove(temp_model_path)
+                except:
+                    pass
+
         st.session_state["_wf_route"] = route
         st.session_state["_wf_route_generated"] = True
 
