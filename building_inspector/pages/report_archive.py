@@ -7,7 +7,7 @@
   4. 报告表格（编号、日期、位置、图片数、损伤数、严重程度、大小、巡检员）
   5. 逐报告详情（下载/预览按钮 + 元数据卡片）
 
-数据流: DemoDataProvider.report_entries → 筛选 → 排序 → 展示
+数据流: 项目 reports/ 目录下的真实 PDF 文件 → 筛选 → 排序 → 展示
 """
 
 from __future__ import annotations
@@ -18,7 +18,9 @@ import pandas as pd
 import streamlit as st
 
 from building_inspector.config.settings import AppConfig
+from building_inspector.core.types import Project
 from building_inspector.services.demo_data import DemoDataProvider
+from building_inspector.services.project_repository import ProjectRepository
 from building_inspector.ui.components import (
     empty_state,
     page_header,
@@ -27,23 +29,57 @@ from building_inspector.ui.components import (
 )
 
 
-def render_report_archive(config: AppConfig, model_loaded: bool, demo: DemoDataProvider) -> None:
+def render_report_archive(
+    config: AppConfig,
+    model_loaded: bool,
+    demo: DemoDataProvider,
+    project: Project | None = None,
+    repo: ProjectRepository | None = None,
+) -> None:
     """渲染报告存档页面。"""
-    page_header("📁", "报告存档", "搜索、筛选、预览和下载历史巡检报告")
+    if project is None:
+        empty_state("📁", "尚未选择项目，请先在左侧「项目中心」创建或选择一个项目。")
+        return
 
-    reports = demo.report_entries
+    subtitle = f"当前项目：{project.name}"
+    if project.location:
+        subtitle += f" · {project.location}"
+    page_header("📁", "报告存档", subtitle)
+
+    # ── 列出当前项目 reports/ 目录下的真实 PDF 文件 ──
+    reports: list[dict] = []
+    if repo is not None:
+        reports_dir = repo.reports_dir(project.id)
+        if reports_dir.exists():
+            for pdf_path in reports_dir.glob("*.pdf"):
+                stat = pdf_path.stat()
+                reports.append({
+                    "id": pdf_path.stem,
+                    "filename": pdf_path.name,
+                    "date": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M"),
+                    "location": project.location,
+                    "images": 0,
+                    "damages": 0,
+                    "severity": "未知",
+                    "size_kb": round(stat.st_size / 1024, 1),
+                    "inspector": "—",
+                })
+            reports.sort(key=lambda e: e["date"], reverse=True)
+
+    if not reports:
+        empty_state("📁", "本项目暂无报告，去「单张检测」或「批量巡检」生成一份吧")
+        return
 
     # ── 筛选器 ──
     fc1, fc2, fc3, fc4 = st.columns([2, 2, 1.5, 2])
     with fc1:
-        search_query = st.text_input("🔍 搜索位置或编号", placeholder="例如：A栋 或 RPT-...")
+        search_query = st.text_input("🔍 搜索编号或文件名", placeholder="例如：report_2026 或 报告")
     with fc2:
-        severity_filter = st.multiselect("严重程度", ["严重", "一般", "良好"],
-                                         default=["严重", "一般", "良好"])
+        severity_filter = st.multiselect("严重程度", ["严重", "一般", "良好", "未知"],
+                                         default=["严重", "一般", "良好", "未知"])
     with fc3:
         sort_by = st.selectbox("排序方式", [
-            "日期（最新）", "日期（最早）", "损伤数（高）", "损伤数（低）",
-            "大小（大）", "大小（小）",
+            "日期（最新）", "日期（最早）", "大小（大）", "大小（小）",
         ])
     with fc4:
         date_range_filter = st.selectbox("时间范围", [
@@ -55,7 +91,7 @@ def render_report_archive(config: AppConfig, model_loaded: bool, demo: DemoDataP
     if search_query:
         q = search_query.lower()
         filtered = [e for e in filtered
-                    if q in e["location"].lower() or q in e["id"].lower() or q in e["filename"].lower()]
+                    if q in e["id"].lower() or q in e["filename"].lower()]
     if severity_filter:
         filtered = [e for e in filtered if e["severity"] in severity_filter]
 
@@ -78,8 +114,6 @@ def render_report_archive(config: AppConfig, model_loaded: bool, demo: DemoDataP
     sort_key_map = {
         "日期（最新）": ("date", True),
         "日期（最早）": ("date", False),
-        "损伤数（高）": ("damages", True),
-        "损伤数（低）": ("damages", False),
         "大小（大）": ("size_kb", True),
         "大小（小）": ("size_kb", False),
     }

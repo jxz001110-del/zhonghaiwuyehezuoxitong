@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import html
 import time
 from collections import deque
 from datetime import datetime
@@ -22,13 +23,56 @@ import streamlit as st
 from building_inspector.config.settings import AppConfig
 from building_inspector.core.constants import ALERT_LOG_MAXLEN, MAX_LIVE_DURATION_SECONDS
 from building_inspector.core.detection import run_inference, annotate_image
+from building_inspector.core.types import Project
 from building_inspector.services.analytics import filter_intruder_detections
-from building_inspector.ui.components import page_header
+from building_inspector.services.project_repository import ProjectRepository
+from building_inspector.ui.components import empty_state, page_header
 
 
-def render_live_monitor(config: AppConfig, model: object, model_loaded: bool) -> None:
+def _render_project_context(project: Project | None) -> None:
+    """在页面头部渲染当前项目上下文横幅（无项目时显示系统级提示）。"""
+    if project is None:
+        st.markdown(
+            '<div style="background:rgba(100,116,139,0.12);border:1px solid rgba(100,116,139,0.3);'
+            'border-radius:10px;padding:8px 14px;margin:4px 0 14px 0;">'
+            '<span style="color:#94a3b8;font-weight:600;font-size:0.82rem;">📁 当前项目：未选择</span>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    name = html.escape(project.name)
+    location_html = ""
+    if project.location:
+        location_html = (
+            f'<span style="color:#64748b;font-size:0.75rem;margin-left:8px;">'
+            f'📍 {html.escape(project.location)}</span>'
+        )
+    st.markdown(
+        f'<div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);'
+        f'border-radius:10px;padding:8px 14px;margin:4px 0 14px 0;">'
+        f'<span style="color:#93c5fd;font-weight:600;font-size:0.82rem;">📁 当前项目：{name}</span>'
+        f'{location_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_live_monitor(
+    config: AppConfig,
+    model: object,
+    model_loaded: bool,
+    *,
+    project: Project | None = None,
+    repo: ProjectRepository | None = None,
+) -> None:
     """渲染实时监控页面。"""
     page_header("🎥", "实时监控", "AI 实时检测与入侵告警")
+
+    if project is None:
+        empty_state("📁", "尚未选择项目。请先在左侧边栏「项目中心」创建或选择一个巡检项目。")
+        return
+
+    _render_project_context(project)
 
     if not model_loaded:
         st.warning("⚠️ AI 模型未加载。实时检测需要模型权重文件 `models/best.pt`。")

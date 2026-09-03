@@ -40,8 +40,13 @@ from building_inspector.core.model import (
     scan_models_dir,
 )
 from building_inspector.services.demo_data import DemoDataProvider
+from building_inspector.services.project_repository import ProjectRepository
 from building_inspector.ui.theme import inject_theme
 from building_inspector.ui.components import render_model_status_badge
+from building_inspector.ui.project_selector import (
+    get_current_project,
+    render_project_selector,
+)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -96,6 +101,12 @@ def _get_config() -> AppConfig:
 config = _get_config()
 
 # ═══════════════════════════════════════════════════════════════════════════════
+# 项目仓库（纯 Python，轻量，无需 Streamlit 缓存）
+# ═══════════════════════════════════════════════════════════════════════════════
+
+repo = ProjectRepository(config.projects_abs_dir)
+
+# ═══════════════════════════════════════════════════════════════════════════════
 # 模型路径跟踪（基于 session_state，保持跨页面的模型选择）
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -130,15 +141,16 @@ _available_pt_files = scan_models_dir(_PROJECT_ROOT)
 _available_models = [get_model_metadata(p) for p in _available_pt_files]
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 演示数据提供器（懒加载，跨页面共享）
+# 演示数据提供器（按项目播种，跨页面共享）
 # ═══════════════════════════════════════════════════════════════════════════════
 
 @st.cache_resource
-def _get_demo_provider() -> DemoDataProvider:
-    return DemoDataProvider()
+def _get_demo_provider(project_id: str) -> DemoDataProvider:
+    """按项目播种的演示数据提供器，缓存键为 project_id。
 
-
-demo = _get_demo_provider()
+    不同项目传入不同 project_id，生成不同（但确定）的演示数据。
+    """
+    return DemoDataProvider(seed=project_id)
 
 # ── Inject theme CSS ──────────────────────────────────────────────────────────
 inject_theme()
@@ -198,6 +210,15 @@ with st.sidebar:
         _get_model.clear()
 
         st.rerun()
+
+    st.markdown("---")
+
+    # ── 项目选择器（项目中心架构入口）──
+    current_project = render_project_selector(repo)
+    current_project = current_project or get_current_project(repo)
+
+    # 按当前项目播种演示数据
+    demo = _get_demo_provider(current_project.id if current_project else "")
 
     st.markdown("---")
 
@@ -290,15 +311,15 @@ from building_inspector.pages.model_viewer import render_model_viewer
 from building_inspector.pages.settings import render_settings
 
 PAGE_REGISTRY = {
-    "🏠 仪表盘": lambda: render_dashboard(config, model_loaded, demo),
-    "📷 单张检测": lambda: render_single_image(config, model, model_loaded),
-    "📚 批量巡检": lambda: render_batch_patrol(config, model, model_loaded),
-    "🔄 巡检工作流": lambda: render_inspection_workflow(config, model, model_loaded),
-    "🎥 实时监控": lambda: render_live_monitor(config, model, model_loaded),
-    "📊 数据分析": lambda: render_analytics(config, model_loaded, demo),
-    "📁 报告存档": lambda: render_report_archive(config, model_loaded, demo),
-    "🏢 3D模型": lambda: render_model_viewer(config, model_loaded, demo),
-    "⚙️ 设置": lambda: render_settings(config, model_loaded),
+    "🏠 仪表盘": lambda: render_dashboard(config, model_loaded, demo, project=current_project, repo=repo),
+    "📷 单张检测": lambda: render_single_image(config, model, model_loaded, project=current_project, repo=repo),
+    "📚 批量巡检": lambda: render_batch_patrol(config, model, model_loaded, project=current_project, repo=repo),
+    "🔄 巡检工作流": lambda: render_inspection_workflow(config, model, model_loaded, project=current_project, repo=repo),
+    "🎥 实时监控": lambda: render_live_monitor(config, model, model_loaded, project=current_project, repo=repo),
+    "📊 数据分析": lambda: render_analytics(config, model_loaded, demo, project=current_project, repo=repo),
+    "📁 报告存档": lambda: render_report_archive(config, model_loaded, demo, project=current_project, repo=repo),
+    "🏢 3D模型": lambda: render_model_viewer(config, model_loaded, demo, project=current_project, repo=repo),
+    "⚙️ 设置": lambda: render_settings(config, model_loaded, project=current_project, repo=repo),
 }
 
 # Route to the selected page

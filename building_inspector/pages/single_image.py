@@ -23,15 +23,32 @@ import streamlit as st
 from building_inspector.config.settings import AppConfig
 from building_inspector.core.detection import run_inference, annotate_image
 from building_inspector.core.image_utils import decode_image_bytes, validate_image_bytes, resize_if_needed
+from building_inspector.core.types import Project
 from building_inspector.services.analytics import compute_class_counts, build_detection_dataframe
+from building_inspector.services.project_repository import ProjectRepository
 from building_inspector.services.report_generator import get_report_builder
 from building_inspector.ui.charts import confidence_bar_chart, render_chart
-from building_inspector.ui.components import page_header, render_metric_cards
+from building_inspector.ui.components import empty_state, page_header, render_metric_cards
 
 
-def render_single_image(config: AppConfig, model: object, model_loaded: bool) -> None:
+def render_single_image(
+    config: AppConfig,
+    model: object,
+    model_loaded: bool,
+    *,
+    project: Project | None = None,
+    repo: ProjectRepository | None = None,
+) -> None:
     """渲染单张检测页面。"""
-    page_header("📷", "单张检测", "上传建筑图片，AI 即时分析损伤情况")
+    if project is None:
+        empty_state("📁", "请先在左侧「项目中心」选择或创建一个项目。")
+        return
+
+    page_header(
+        "📷",
+        "单张检测",
+        f"当前项目：{project.name} · 上传建筑图片，AI 即时分析损伤情况",
+    )
 
     if not model_loaded:
         st.warning("⚠️ AI 模型未加载。请将模型权重文件放到 `models/best.pt`，当前检测结果将为空。")
@@ -119,7 +136,8 @@ def render_single_image(config: AppConfig, model: object, model_loaded: bool) ->
     col_btn1, col_btn2, col_btn3 = st.columns([2, 2, 3])
     with col_btn1:
         if st.button("📥 生成 PDF 报告", type="primary", use_container_width=True, key="single_pdf"):
-            builder = get_report_builder(config.report_abs_dir)
+            report_dir = repo.reports_dir(project.id) if repo is not None else config.report_abs_dir
+            builder = get_report_builder(report_dir)
             rpt_path = builder.build(detections, [annotated], source=uploaded.name)
             if rpt_path:
                 st.session_state["last_report_path"] = rpt_path
@@ -135,7 +153,7 @@ def render_single_image(config: AppConfig, model: object, model_loaded: bool) ->
                                        "application/pdf", use_container_width=True, key="single_dl")
     with col_btn3:
         buf = io.BytesIO()
-        cv2.imencode(".jpg", annotated)[1].tofile(buf)
+        buf.write(cv2.imencode(".jpg", annotated)[1].tobytes())
         b64 = base64.b64encode(buf.getvalue()).decode()
         st.markdown(
             f'<a href="data:image/jpeg;base64,{b64}" download="inspection_result.jpg" '

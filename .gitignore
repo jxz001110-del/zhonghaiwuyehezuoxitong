@@ -31,6 +31,13 @@ reports/
 # Models (large binary files — use Git LFS or external storage)
 models/*.pt
 
+# Runtime project data (project selector instances)
+projects/
+
+# Office documents (not part of source)
+*.docx
+*.doc
+
 # Environment & secrets
 .env
 .env.*

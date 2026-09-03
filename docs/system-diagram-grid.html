@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>建筑巡检系统 Pro v5.0 · 功能模块全景图</title>
+<style>
+  :root {
+    --bg: #070a14;
+    --bg-2: #0b1020;
+    --card: rgba(20, 28, 52, 0.55);
+    --card-border: rgba(148, 163, 214, 0.14);
+    --stroke: rgba(148, 163, 214, 0.20);
+    --text: #e8ecf8;
+    --text-dim: #9aa5c4;
+    --text-faint: #6b7695;
+    --blue: #3b82f6;
+    --indigo: #6366f1;
+    --violet: #8b5cf6;
+    --cyan: #22d3ee;
+    --grad: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+    --grad-soft: linear-gradient(135deg, rgba(59,130,246,.18), rgba(99,102,241,.18));
+    --shadow: 0 18px 48px -18px rgba(0,0,0,.7);
+    --radius: 18px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    line-height: 1.5;
+  }
+
+  /* 背景：网格 + 光晕 */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(900px 500px at 12% -6%, rgba(59,130,246,.16), transparent 60%),
+      radial-gradient(900px 520px at 88% -4%, rgba(99,102,241,.16), transparent 60%),
+      radial-gradient(1100px 700px at 50% 118%, rgba(139,92,246,.12), transparent 60%);
+    z-index: -2;
+    pointer-events: none;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(148,163,214,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,214,.045) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 75%);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .wrap {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 40px 40px 64px;
+  }
+
+  /* ============ 顶部标题区 ============ */
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .brand-mark {
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    background: var(--grad);
+    display: grid; place-items: center;
+    box-shadow: 0 10px 28px -8px rgba(99,102,241,.75);
+    flex-shrink: 0;
+  }
+  .brand-mark svg { width: 28px; height: 28px; }
+  .brand h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    background: linear-gradient(120deg, #fff 10%, #bcd0ff 60%, #c7bfff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .brand .ver {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0b1020;
+    background: var(--grad);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-left: 4px;
+    vertical-align: 3px;
+    -webkit-text-fill-color: #fff;
+  }
+  .brand .sub {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .positioning {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .pill {
+    font-size: 12.5px;
+    color: #cbd5f2;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--stroke);
+    background: rgba(20,28,52,.5);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    white-space: nowrap;
+  }
+  .pill b { color: #fff; font-weight: 600; }
+
+  /* ============ 项目中心横幅（顶层） ============ */
+  .project-center {
+    position: relative;
+    border-radius: 22px;
+    padding: 28px 32px;
+    margin-bottom: 30px;
+    background:
+      linear-gradient(120deg, rgba(59,130,246,.16), rgba(99,102,241,.10) 45%, rgba(139,92,246,.14)),
+      rgba(15,22,44,.55);
+    border: 1px solid rgba(120,140,220,.28);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+  .project-center::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.05), transparent);
+    transform: translateX(-100%);
+    animation: shine 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes shine {
+    0% { transform: translateX(-100%); }
+    55%, 100% { transform: translateX(100%); }
+  }
+  .pc-icon {
+    width: 64px; height: 64px;
+    border-radius: 18px;
+    background: var(--grad);
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 12px 30px -10px rgba(99,102,241,.8);
+  }
+  .pc-icon svg { width: 34px; height: 34px; }
+  .pc-body { flex: 1; min-width: 260px; }
+  .pc-eyebrow {
+    font-size: 11px; letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .pc-title {
+    font-size: 22px; font-weight: 700;
+    display: flex; align-items: center; gap: 12px;
+    flex-wrap: wrap;
+  }
+  .pc-title .en { font-size: 13px; font-weight: 500; color: var(--text-dim); letter-spacing: 1px; }
+  .pc-desc {
+    margin-top: 8px;
+    font-size: 14px;
+    color: #c3cce8;
+    max-width: 620px;
+  }
+  .pc-desc b { color: #fff; font-weight: 600; }
+  .pc-stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .pc-stat {
+    text-align: center;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: rgba(10,15,30,.5);
+    border: 1px solid var(--stroke);
+    min-width: 86px;
+  }
+  .pc-stat .n {
+    font-size: 24px; font-weight: 800;
+    background: var(--grad);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.1;
+  }
+  .pc-stat .l { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; }
+
+  /* ============ 分节标题 ============ */
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 8px 0 18px;
+  }
+  .section-head .bar {
+    width: 5px; height: 22px;
+    border-radius: 3px;
+    background: var(--grad);
+    box-shadow: 0 0 14px rgba(99,102,241,.7);
+  }
+  .section-head h2 { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+  .section-head .cnt {
+    font-size: 12px; color: var(--text-faint);
+    border: 1px solid var(--stroke);
+    padding: 2px 10px; border-radius: 999px;
+  }
+
+  /* ============ 3×3 功能卡片矩阵 ============ */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 30px;
+  }
+  .card {
+    position: relative;
+    border-radius: var(--radius);
+    padding: 20px 20px 18px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 34px -20px rgba(0,0,0,.8);
+    transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--grad);
+    opacity: 0;
+    transition: opacity .22s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(120,140,220,.45);
+    box-shadow: 0 20px 44px -22px rgba(59,130,246,.5);
+  }
+  .card:hover::before { opacity: 1; }
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .card-ico {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: grid; place-items: center;
+    font-size: 22px;
+    background: var(--grad-soft);
+    border: 1px solid rgba(120,140,220,.22);
+    flex-shrink: 0;
+  }
+  .card-num {
+    margin-left: auto;
+    font-size: 11px; font-weight: 700;
+    color: var(--text-faint);
+    letter-spacing: 1px;
+  }
+  .card h3 { font-size: 16.5px; font-weight: 700; letter-spacing: .3px; }
+  .card p {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.55;
+  }
+
+  /* ============ 检测类别 ============ */
+  .detect-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+    padding: 16px 20px;
+    border-radius: 16px;
+    border: 1px solid var(--stroke);
+    background: rgba(15,22,44,.4);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .detect-label {
+    font-size: 13px; font-weight: 600;
+    color: var(--text-dim);
+    margin-right: 4px;
+  }
+  .detect-chip {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13.5px; font-weight: 600;
+    padding: 8px 15px;
+    border-radius: 999px;
+    background: rgba(10,15,30,.55);
+    border: 1px solid var(--stroke);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+
+  /* ============ 底部：技术栈 + 管线 ============ */
+  .bottom {
+    display: grid;
+    grid-template-columns: 1.05fr 1.6fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .panel {
+    border-radius: 20px;
+    padding: 22px 24px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow);
+  }
+  .panel h2 {
+    font-size: 14px; font-weight: 700;
+    letter-spacing: .5px;
+    color: #dfe6f7;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 9px;
+  }
+  .panel h2 .ico { font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12.5px; font-weight: 600;
+    color: #dbe3f7;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--stroke);
+    background: linear-gradient(180deg, rgba(59,130,246,.10), rgba(99,102,241,.06));
+    transition: border-color .18s ease, background .18s ease;
+  }
+  .chip:hover { border-color: rgba(120,140,220,.5); }
+  .chip .t { font-family: "SFMono-Regular", Consolas, "Courier New", monospace; color: #9db6ff; }
+
+  /* 管线 */
+  .pipe {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+  .pstep {
+    flex: 1;
+    min-width: 112px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+  }
+  .pstep .node {
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 15px; font-weight: 700; color: #fff;
+    background: var(--grad);
+    border: 1px solid rgba(150,165,240,.5);
+    box-shadow: 0 8px 22px -8px rgba(99,102,241,.9);
+    position: relative;
+    z-index: 1;
+  }
+  .pstep .stepno {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    color: var(--cyan);
+  }
+  .pstep .pname {
+    font-size: 13.5px; font-weight: 600; color: #eef2fb; text-align: center;
+  }
+  .pstep .pen { font-size: 11px; color: var(--text-faint); text-align: center; }
+  .pstep::after {
+    content: "";
+    position: absolute;
+    top: 27px;
+    left: calc(50% + 32px);
+    right: calc(-50% + 32px);
+    height: 2px;
+    background: linear-gradient(90deg, rgba(99,102,241,.8), rgba(59,130,246,.25));
+    z-index: 0;
+  }
+  .pstep:last-child::after { display: none; }
+  .pstep .arrow {
+    position: absolute;
+    top: 20px; right: -8px;
+    color: rgba(160,180,240,.8);
+    font-size: 15px; z-index: 1;
+  }
+  .pstep:last-child .arrow { display: none; }
+
+  footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-faint);
+    letter-spacing: .5px;
+  }
+  footer b { color: var(--text-dim); font-weight: 600; }
+
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .bottom { grid-template-columns: 1fr; }
+    .wrap { padding: 28px 20px 48px; }
+  }
+  @media (max-width: 620px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 顶部标题区 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 21h18" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M5 21V10l7-5 7 5v11" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M9 21v-5h6v5" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M9 10h.01M12 10h.01M15 10h.01" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>建筑巡检系统 Pro <span class="ver">v5.0</span></h1>
+        <div class="sub">Building Inspector Pro · 云边机协同智能巡检平台</div>
+      </div>
+    </div>
+    <div class="positioning">
+      <span class="pill">🏢 物业园区智能巡检</span>
+      <span class="pill">☁️ 云 · 边 · 机 协同</span>
+      <span class="pill">🤝 <b>沈阳建筑大学</b> × <b>中海物业</b></span>
+    </div>
+  </header>
+
+  <!-- 顶层：项目中心横幅 -->
+  <section class="project-center">
+    <div class="pc-icon">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="3" width="8" height="8" rx="1.6" stroke="#fff" stroke-width="1.7"/>
+        <rect x="13" y="3" width="8" height="8" rx="1.6" stroke="#fff" stroke-width="1.7"/>
+        <rect x="3" y="13" width="8" height="8" rx="1.6" stroke="#fff" stroke-width="1.7"/>
+        <rect x="13" y="13" width="8" height="8" rx="1.6" stroke="#fff" stroke-width="1.7"/>
+      </svg>
+    </div>
+    <div class="pc-body">
+      <div class="pc-eyebrow">First-Class Citizen · 核心中枢</div>
+      <div class="pc-title">
+        项目中心 <span class="en">PROJECT CENTER</span>
+      </div>
+      <div class="pc-desc">
+        项目为一等公民 —— 用户先创建 / 选择 <b>「项目」</b>，9 大功能与全部数据均挂载于项目之下，
+        按项目 <b>隔离持久化</b>（JSON 文件存储，每个项目独立目录）。
+      </div>
+    </div>
+    <div class="pc-stats">
+      <div class="pc-stat"><div class="n">9</div><div class="l">功能模块</div></div>
+      <div class="pc-stat"><div class="n">4</div><div class="l">检测类别</div></div>
+      <div class="pc-stat"><div class="n">6</div><div class="l">技术管线</div></div>
+      <div class="pc-stat"><div class="n">1</div><div class="l">独立目录</div></div>
+    </div>
+  </section>
+
+  <!-- 中层：9 大功能卡片矩阵 -->
+  <div class="section-head">
+    <div class="bar"></div>
+    <h2>九大功能模块</h2>
+    <span class="cnt">3 × 3 卡片矩阵</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-top"><div class="card-ico">🏠</div><h3>仪表盘</h3><span class="card-num">01</span></div>
+      <p>项目健康总览、核心指标一屏尽览。</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><div class="card-ico">📷</div><h3>单张检测</h3><span class="card-num">02</span></div>
+      <p>上传单张图片，AI 即时分析损伤。</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><div class="card-ico">📚</div><h3>批量巡检</h3><span class="card-num">03</span></div>
+      <p>多图批量检测 + 统一巡检报告。</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><div class="card-ico">🔄</div><h3>巡检工作流</h3><span class="card-num">04</span></div>
+      <p>6 步向导式流水线，规范巡检流程。</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><div class="card-ico">🎥</div><h3>实时监控</h3><span class="card-num">05</span></div>
+      <p>摄像头 RTSP 接入 + 入侵实时告警。</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><div class="card-ico">📊</div><h3>数据分析</h3><span class="card-num">06</span></div>
+      <p>趋势 / 分布 / 置信度 / 位置排行。</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><div class="card-ico">📁</div><h3>报告存档</h3><span class="card-num">07</span></div>
+      <p>报告搜索 / 筛选 / 下载（按项目隔离）。</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><div class="card-ico">🏢</div><h3>3D 模型</h3><span class="card-num">08</span></div>
+      <p>Three.js 三维交互 + 缺陷精准标注。</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><div class="card-ico">⚙️</div><h3>设置</h3><span class="card-num">09</span></div>
+      <p>模型管理 + LLM 配置中心。</p>
+    </div>
+  </div>
+
+  <!-- 检测类别 -->
+  <div class="detect-row">
+    <span class="detect-label">检测类别</span>
+    <span class="detect-chip"><span class="dot" style="background:#f59e0b;color:#f59e0b;"></span>裂缝</span>
+    <span class="detect-chip"><span class="dot" style="background:#f97316;color:#f97316;"></span>脱皮</span>
+    <span class="detect-chip"><span class="dot" style="background:#a855f7;color:#a855f7;"></span>醉酒行人</span>
+    <span class="detect-chip"><span class="dot" style="background:#ef4444;color:#ef4444;"></span>入侵人员</span>
+  </div>
+
+  <!-- 底层：技术栈 + 6 步管线 -->
+  <div class="bottom">
+    <div class="panel">
+      <h2><span class="ico">🧩</span> 技术栈</h2>
+      <div class="chips">
+        <span class="chip"><span class="t">Python</span></span>
+        <span class="chip"><span class="t">Streamlit</span></span>
+        <span class="chip"><span class="t">YOLOv11-seg</span> <span style="color:var(--text-faint)">Ultralytics</span></span>
+        <span class="chip"><span class="t">OpenCV</span></span>
+        <span class="chip"><span class="t">fpdf2</span></span>
+        <span class="chip"><span class="t">Three.js / GLB</span></span>
+        <span class="chip"><span class="t">JSON</span> <span style="color:var(--text-faint)">持久化</span></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="ico">⚙️</span> 技术管线 · 6 步</h2>
+      <div class="pipe">
+        <div class="pstep">
+          <div class="node">1</div>
+          <div class="stepno">STEP 01</div>
+          <div class="pname">3D 建模</div>
+          <div class="pen">三维场景重建</div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="pstep">
+          <div class="node">2</div>
+          <div class="stepno">STEP 02</div>
+          <div class="pname">路径规划</div>
+          <div class="pen">巡检路线规划</div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="pstep">
+          <div class="node">3</div>
+          <div class="stepno">STEP 03</div>
+          <div class="pname">多模态采集</div>
+          <div class="pen">图像 / 视频采集</div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="pstep">
+          <div class="node">4</div>
+          <div class="stepno">STEP 04</div>
+          <div class="pname">AI 缺陷检测</div>
+          <div class="pen">YOLO 智能识别</div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="pstep">
+          <div class="node">5</div>
+          <div class="stepno">STEP 05</div>
+          <div class="pname">3D 标注</div>
+          <div class="pen">缺陷三维定位</div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="pstep">
+          <div class="node">6</div>
+          <div class="stepno">STEP 06</div>
+          <div class="pname">云边协同</div>
+          <div class="pen">云端联动下发</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <b>建筑巡检系统 Pro v5.0</b> · 沈阳建筑大学 × 中海物业 · 云边机协同智能巡检平台 · 项目中心驱动
+  </footer>
+
+</div>
+</body>
+</html>

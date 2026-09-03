@@ -33,11 +33,13 @@ from building_inspector.config.settings import AppConfig
 from building_inspector.core.constants import MAX_BATCH_SIZE
 from building_inspector.core.detection import run_inference, annotate_image
 from building_inspector.core.image_utils import decode_image_bytes, resize_if_needed
+from building_inspector.core.types import Project
 from building_inspector.services.analytics import (
     compute_class_counts,
     compute_avg_confidence,
     compute_confidence_stats,
 )
+from building_inspector.services.project_repository import ProjectRepository
 from building_inspector.services.report_generator import get_report_builder
 from building_inspector.ui.components import page_header, render_metric_cards, empty_state
 
@@ -1338,8 +1340,10 @@ def _render_step5_collection_detection(config: AppConfig, model: object, model_l
                     st.caption(f"显示前 12 张，共 {len(all_annotated)} 张。")
 
 
-def _render_step6_report_generation(config: AppConfig) -> None:
-    """Step 6: Generate comprehensive inspection report."""
+def _render_step6_report_generation(
+    config: AppConfig, project: Project, repo: ProjectRepository
+) -> None:
+    """Step 6: Generate comprehensive inspection report (persisted under project reports dir)."""
     st.markdown("### 📊 报告生成")
     st.markdown("综合巡检报告：路线信息 + 检测结果 + 可选 LLM 增强分析")
 
@@ -1449,8 +1453,8 @@ def _render_step6_report_generation(config: AppConfig) -> None:
 
     if st.button("📄 生成巡检报告", type="primary", use_container_width=True, key="wf_gen_report"):
         with st.spinner("正在生成巡检报告..."):
-            # Generate PDF using existing report builder
-            builder = get_report_builder(config.report_abs_dir)
+            # Generate PDF using existing report builder (输出到当前项目报告目录)
+            builder = get_report_builder(repo.reports_dir(project.id))
             source_label = (
                 f"巡检工作流 — {st.session_state['_wf_model_data'].get('preset', 'custom')} "
                 f"— {len(route)} 个巡检点"
@@ -1670,17 +1674,32 @@ def _render_navigation_buttons(position: str = "top") -> None:
 # ═══════════════════════════════════════════════════════════════════════════════════
 
 
-def render_inspection_workflow(config: AppConfig, model: object, model_loaded: bool) -> None:
+def render_inspection_workflow(
+    config: AppConfig,
+    model: object,
+    model_loaded: bool,
+    *,
+    project: Project | None = None,
+    repo: ProjectRepository | None = None,
+) -> None:
     """Render the 6-step inspection workflow pipeline page.
 
     Args:
         config: Application configuration.
         model: Loaded YOLO model instance.
         model_loaded: Whether the YOLO model is successfully loaded.
+        project: 当前项目（None 时显示空态）。
+        repo: 项目仓库（用于按项目持久化 PDF 报告）。
     """
+    if project is None or repo is None:
+        page_header("🔄", "巡检工作流", "流程化的巡检流水线 — 从模型导入到报告生成的6步向导")
+        empty_state("📭", "尚未选择项目。请在左侧「项目中心」创建或选择一个项目后再开始巡检工作流。")
+        return
+
     _init_session_state()
 
-    page_header("🔄", "巡检工作流", "流程化的巡检流水线 — 从模型导入到报告生成的6步向导")
+    location = project.location or "未设置巡检位置"
+    page_header("🔄", "巡检工作流", f"{project.name} · {location} — 从模型导入到报告生成的6步向导")
 
     _render_progress_bar()
     _render_navigation_buttons("top")
@@ -1696,7 +1715,7 @@ def render_inspection_workflow(config: AppConfig, model: object, model_loaded: b
         2: _render_step3_route_generation,
         3: _render_step4_data_export,
         4: lambda: _render_step5_collection_detection(config, model, model_loaded),
-        5: lambda: _render_step6_report_generation(config),
+        5: lambda: _render_step6_report_generation(config, project, repo),
     }
 
     render_fn = step_renderers.get(current_step)

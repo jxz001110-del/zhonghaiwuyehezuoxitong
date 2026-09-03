@@ -3,33 +3,29 @@
 # RTSP 摄像头密码请使用环境变量：BI_RTSP_USER / BI_RTSP_PASS
 # 把模型权重放到 models/ 目录下，然后修改下面的路径
 
-model_path: "models/best.pt"        # ← 你的模型文件路径
-device: "cuda"                       # cuda / cpu / 0
-confidence: 0.5                      # 检测置信度阈值
-iou: 0.45                            # NMS IOU 阈值
 
+model_path: models/best.pt
+device: cpu
+confidence: 0.5
+iou: 0.45
 classes:
-  0: "裂缝"
-  1: "脱皮"
-  2: "醉酒行人"
-  3: "入侵人员"
-
+  '0': 裂缝
+  '1': 脱皮
+  '2': 醉酒行人
+  '3': 入侵人员
 camera:
-  source: "0"                        # 0=默认摄像头, 或 RTSP URL (不含密码!)
-  rtsp_username: ""                  # RTSP 用户名（不含密码！密码用环境变量 BI_RTSP_PASS）
-  rtsp_host: ""                      # RTSP 摄像头 IP 或主机名
-  rtsp_port: 554                     # RTSP 端口
-  rtsp_path: "/stream"               # RTSP 路径
-
+  source: '0'
+  rtsp_username: ''
+  rtsp_host: ''
+  rtsp_port: 554
+  rtsp_path: /stream
 report:
-  output_dir: "reports"
-  inspector: "物业巡检员"
-  max_age_days: 90                   # 报告自动清理：保留天数
-  max_total_mb: 500                  # 报告自动清理：最大总大小 (MB)
-
-# LLM / AI 分析配置
-# 生产环境中请使用环境变量 BI_LLM_API_KEY 存储 API 密钥，不要写在此文件中！
+  output_dir: reports
+  inspector: 物业巡检员
+  max_age_days: 90
+  max_total_mb: 500
 llm:
-  provider: "openai"                 # openai / deepseek / custom
-  api_base: "https://api.openai.com/v1"
-  model_name: "gpt-4o"
+  provider: deepseek
+  api_base: https://api.deepseek.com
+  model_name: deepseek-v4-flash
+projects_dir: projects

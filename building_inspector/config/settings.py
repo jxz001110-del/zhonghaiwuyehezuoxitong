@@ -129,6 +129,7 @@ class AppConfig:
     camera: CameraConfig = field(default_factory=CameraConfig)
     report: ReportConfig = field(default_factory=ReportConfig)
     llm: LLMConfig = field(default_factory=LLMConfig)
+    projects_dir: str = "projects"
 
     # Runtime paths (set after loading)
     _base_dir: Path = field(default_factory=Path.cwd, repr=False)
@@ -163,6 +164,14 @@ class AppConfig:
         return p
 
     @property
+    def projects_abs_dir(self) -> Path:
+        """Absolute path to the projects root directory."""
+        p = Path(self.projects_dir)
+        if not p.is_absolute():
+            p = self._base_dir / p
+        return p
+
+    @property
     def _config_path(self) -> Path:
         """Absolute path to the backing config.yaml."""
         return self._base_dir / "config.yaml"
@@ -183,6 +192,7 @@ class AppConfig:
             "camera": self.camera.to_dict(),
             "report": self.report.to_dict(),
             "llm": self.llm.to_dict(),
+            "projects_dir": self.projects_dir,
         }
 
     def write_yaml(self, path: str | Path | None = None) -> None:
@@ -297,6 +307,7 @@ class AppConfig:
             camera=camera,
             report=report,
             llm=llm,
+            projects_dir=str(raw.get("projects_dir", "projects")),
         )
         config._base_dir = base_dir
         return config

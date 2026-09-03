@@ -12,7 +12,9 @@ from __future__ import annotations
 import streamlit as st
 
 from building_inspector.config.settings import AppConfig
-from building_inspector.services.demo_data import DemoDataProvider, generate_trend_data
+from building_inspector.core.types import Project
+from building_inspector.services.demo_data import DemoDataProvider
+from building_inspector.services.project_repository import ProjectRepository
 from building_inspector.ui.charts import (
     line_chart,
     donut_chart,
@@ -20,12 +22,25 @@ from building_inspector.ui.charts import (
     horizontal_bar_chart,
     render_chart,
 )
-from building_inspector.ui.components import page_header
+from building_inspector.ui.components import empty_state, page_header
 
 
-def render_analytics(config: AppConfig, model_loaded: bool, demo: DemoDataProvider) -> None:
+def render_analytics(
+    config: AppConfig,
+    model_loaded: bool,
+    demo: DemoDataProvider,
+    project: Project | None = None,
+    repo: ProjectRepository | None = None,
+) -> None:
     """渲染数据分析页面。"""
-    page_header("📊", "数据分析", "检测趋势、类别分布、建筑健康度等全面洞察")
+    if project is None:
+        empty_state("📊", "尚未选择项目，请先在左侧「项目中心」创建或选择一个项目。")
+        return
+
+    subtitle = f"当前项目：{project.name}"
+    if project.location:
+        subtitle += f" · {project.location}"
+    page_header("📊", "数据分析", subtitle)
 
     # ── 筛选器 ──
     ac1, ac2, _ = st.columns([2, 2, 3])
@@ -41,7 +56,7 @@ def render_analytics(config: AppConfig, model_loaded: bool, demo: DemoDataProvid
 
     days_map = {"最近7天": 7, "最近30天": 30, "最近90天": 90, "全部": 365}
     n_days = days_map[date_range]
-    trend_df = generate_trend_data(n_days).tail(n_days)
+    trend_df = demo.trend_data.tail(n_days)
 
     st.markdown("---")
 

@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import html
 import os
 import time
 from pathlib import Path
@@ -19,6 +20,8 @@ from datetime import datetime
 import streamlit as st
 
 from building_inspector.config.settings import AppConfig, LLMConfig
+from building_inspector.core.types import Project
+from building_inspector.services.project_repository import ProjectRepository
 from building_inspector.ui.components import page_header, empty_state
 
 
@@ -325,14 +328,53 @@ def _render_model_files_section(config: AppConfig) -> str | None:
 # Main render entry point
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def render_settings(config: AppConfig, model_loaded: bool) -> None:
+def _render_project_context(project: Project | None) -> None:
+    """在页面头部渲染当前项目上下文横幅（无项目时显示系统级提示）。"""
+    if project is None:
+        st.markdown(
+            '<div style="background:rgba(100,116,139,0.12);border:1px solid rgba(100,116,139,0.3);'
+            'border-radius:10px;padding:8px 14px;margin:4px 0 14px 0;">'
+            '<span style="color:#94a3b8;font-weight:600;font-size:0.82rem;">📁 当前项目：未选择</span>'
+            '<span style="color:#64748b;font-size:0.75rem;margin-left:8px;">（本页为系统级设置）</span>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    name = html.escape(project.name)
+    location_html = ""
+    if project.location:
+        location_html = (
+            f'<span style="color:#64748b;font-size:0.75rem;margin-left:8px;">'
+            f'📍 {html.escape(project.location)}</span>'
+        )
+    st.markdown(
+        f'<div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);'
+        f'border-radius:10px;padding:8px 14px;margin:4px 0 14px 0;">'
+        f'<span style="color:#93c5fd;font-weight:600;font-size:0.82rem;">📁 当前项目：{name}</span>'
+        f'{location_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_settings(
+    config: AppConfig,
+    model_loaded: bool,
+    *,
+    project: Project | None = None,
+    repo: ProjectRepository | None = None,
+) -> None:
     """渲染系统设置页面。
 
     Args:
         config: The validated application configuration (mutated in-place).
         model_loaded: Whether the YOLO model is currently loaded.
+        project: 当前巡检项目（系统级设置页面，仅用于上下文提示，可为 None）。
+        repo: 项目仓库实例（本页未使用，仅为保持页面注册表签名一致）。
     """
     page_header("⚙️", "系统设置", "LLM API 配置、系统参数与模型文件管理")
+
+    _render_project_context(project)
 
     st.caption(
         "修改将保存到 ``config.yaml``。"

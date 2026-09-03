@@ -9,9 +9,13 @@
   DetectionResult      —— 一次检测运行的结果聚合（包含所有检测列表 + 统计）
   SeverityThresholds   —— 严重程度分级阈值，不可变
   ReportMetadata       —— 巡检报告元数据，不可变
+  Project              —— 巡检项目实体（项目中心的顶层对象）
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -107,3 +111,51 @@ class ReportMetadata:
     severity: str  # '严重' | '一般' | '良好'
     size_kb: int
     inspector: str
+    project_id: str = ""  # 所属项目 ID，默认空字符串表示未关联项目（向后兼容）
+
+
+@dataclass
+class Project:
+    """巡检项目实体 —— 项目中心架构的顶层对象。
+
+    一个「项目」对应一个巡检对象/任务（如某栋楼的外墙巡检），
+    所有检测数据、报告与配置都挂在该项目目录下、按项目隔离。
+
+    Attributes:
+        id: 项目唯一 ID，形如 ``"proj_xxxxxxxx"``。
+        name: 项目名，如 ``"中海物业-3号楼外墙巡检"``。
+        description: 项目描述（可选）。
+        location: 巡检对象/区域（可选）。
+        created_at: 创建时间，ISO 格式字符串。
+        updated_at: 最近更新时间，ISO 格式字符串。
+    """
+
+    id: str
+    name: str
+    description: str = ""
+    location: str = ""
+    created_at: str = ""
+    updated_at: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        """序列化为可写盘的普通字典（用于 meta.json 持久化）。"""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "description": self.description,
+            "location": self.location,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Project:
+        """从字典反序列化（读取 meta.json 时使用），缺失字段回退为空值。"""
+        return cls(
+            id=str(data.get("id", "")),
+            name=str(data.get("name", "")),
+            description=str(data.get("description", "")),
+            location=str(data.get("location", "")),
+            created_at=str(data.get("created_at", "")),
+            updated_at=str(data.get("updated_at", "")),
+        )

@@ -31,23 +31,33 @@ SEED_RECENT = 7
 SEED_REPORTS = 99
 
 
-def generate_trend_data(days: int = 30) -> pd.DataFrame:
+def generate_trend_data(days: int = 30, seed_offset: int = 0) -> pd.DataFrame:
     """Generate daily detection counts with a sinusoidal trend."""
-    rng = np.random.default_rng(SEED_TREND)
+    rng = np.random.default_rng(SEED_TREND + seed_offset)
     dates = pd.date_range(end=datetime.now(), periods=days, freq="D")
     trend = 12 + 5 * np.sin(np.linspace(0, 3 * np.pi, days))
     counts = np.maximum(0, trend + rng.integers(-4, 7, size=days)).astype(int)
     return pd.DataFrame({"date": dates, "detections": counts})
 
 
-def generate_class_distribution() -> dict[str, int]:
-    """Generate demo class distribution counts."""
-    return {"裂缝": 147, "脱皮": 83, "醉酒行人": 22, "入侵人员": 9}
+def generate_class_distribution(seed_offset: int = 0) -> dict[str, int]:
+    """Generate demo class distribution counts (optionally perturbed per project)."""
+    base = {"裂缝": 147, "脱皮": 83, "醉酒行人": 22, "入侵人员": 9}
+    if seed_offset == 0:
+        return dict(base)
+    # 按 seed_offset 确定性扰动，使不同项目显示不同分布（保持各值仍为正）
+    offsets = {
+        "裂缝": (seed_offset * 7) % 40,
+        "脱皮": (seed_offset * 11) % 25,
+        "醉酒行人": (seed_offset * 5) % 12,
+        "入侵人员": (seed_offset * 3) % 8,
+    }
+    return {k: v + offsets[k] for k, v in base.items()}
 
 
-def generate_confidence_samples(n: int = 200) -> pd.DataFrame:
+def generate_confidence_samples(n: int = 200, seed_offset: int = 0) -> pd.DataFrame:
     """Generate demo confidence score samples for histogram."""
-    rng = np.random.default_rng(SEED_CONFIDENCE)
+    rng = np.random.default_rng(SEED_CONFIDENCE + seed_offset)
     data: list[dict] = []
     class_configs = [
         ("裂缝", 0.78),
@@ -62,14 +72,14 @@ def generate_confidence_samples(n: int = 200) -> pd.DataFrame:
     return pd.DataFrame(data)
 
 
-def generate_location_data() -> pd.DataFrame:
+def generate_location_data(seed_offset: int = 0) -> pd.DataFrame:
     """Generate demo top-10 building locations with damage counts."""
     locations = [
         "A栋-3层-走廊", "B栋-1层-大堂", "C栋-5层-外墙", "A栋-7层-天台",
         "D栋-2层-停车场", "B栋-4层-楼梯间", "E栋-1层-商铺", "C栋-2层-电梯间",
         "F栋-6层-设备层", "A栋-1层-入口",
     ]
-    rng = np.random.default_rng(SEED_LOCATION)
+    rng = np.random.default_rng(SEED_LOCATION + seed_offset)
     return pd.DataFrame({
         "location": locations,
         "裂缝": rng.integers(5, 30, 10),
@@ -78,12 +88,12 @@ def generate_location_data() -> pd.DataFrame:
     })
 
 
-def generate_recent_inspections(n: int = 8) -> list[dict]:
+def generate_recent_inspections(n: int = 8, seed_offset: int = 0) -> list[dict]:
     """Generate demo recent inspection log entries."""
     locs = ["A栋-3层-走廊", "B栋-1层-大堂", "C栋-5层-外墙", "D栋-停车场", "E栋-商铺", "F栋-设备层"]
     inspectors = ["张工", "李工", "王工", "赵工"]
     severities = ["良好", "一般", "严重", "一般", "良好", "严重", "一般", "良好"]
-    rng = np.random.default_rng(SEED_RECENT)
+    rng = np.random.default_rng(SEED_RECENT + seed_offset)
     entries = []
     for i in range(n):
         ts = datetime.now() - timedelta(
@@ -100,25 +110,36 @@ def generate_recent_inspections(n: int = 8) -> list[dict]:
     return sorted(entries, key=lambda x: x["time"], reverse=True)
 
 
-def generate_activity_feed(n: int = 6) -> list[tuple[str, str, str]]:
-    """Generate demo recent activity items. Returns [(action, target, ago), ...]."""
-    return [
-        ("完成巡检:", "A栋-3层-走廊", "2分钟前"),
-        ("生成报告:", "B栋-1层-大堂", "15分钟前"),
-        ("启动批量巡检:", "C栋外墙区域", "1小时前"),
-        ("检测到入侵告警:", "D栋-停车场", "2小时前"),
-        ("归档12份报告:", "上周巡检记录", "3小时前"),
-        ("更新模型权重:", "裂缝检测v2.3", "5小时前"),
+def generate_activity_feed(n: int = 6, seed_offset: int = 0) -> list[tuple[str, str, str]]:
+    """Generate demo recent activity items. Returns [(action, target, ago), ...].
+
+    可选 ``seed_offset`` 用于按项目播种，使不同项目显示不同的「X分钟前」时间。
+    """
+    actions = [
+        ("完成巡检:", "A栋-3层-走廊"),
+        ("生成报告:", "B栋-1层-大堂"),
+        ("启动批量巡检:", "C栋外墙区域"),
+        ("检测到入侵告警:", "D栋-停车场"),
+        ("归档12份报告:", "上周巡检记录"),
+        ("更新模型权重:", "裂缝检测v2.3"),
     ]
+    base_minutes = [2, 15, 60, 120, 180, 300]
+    result = []
+    for i in range(min(n, len(actions))):
+        action, target = actions[i]
+        minutes = base_minutes[i] + (seed_offset * (i + 1)) % 50
+        ago = f"{minutes // 60}小时前" if minutes >= 60 else f"{minutes}分钟前"
+        result.append((action, target, ago))
+    return result
 
 
-def generate_report_entries(n: int = 25) -> list[dict]:
+def generate_report_entries(n: int = 25, seed_offset: int = 0) -> list[dict]:
     """Generate demo report archive entries."""
     locs = [
         "A栋-3层-走廊", "B栋-1层-大堂", "C栋-5层-外墙", "D栋-2层-停车场",
         "E栋-1层-商铺", "F栋-6层-设备层", "A栋-7层-天台", "B栋-4层-楼梯间",
     ]
-    rng = np.random.default_rng(SEED_REPORTS)
+    rng = np.random.default_rng(SEED_REPORTS + seed_offset)
     entries = []
     for i in range(n):
         days_ago = int(rng.integers(0, 60))
@@ -147,15 +168,20 @@ class DemoDataProvider:
     所有属性首次访问时计算，后续返回缓存值。
     单例由 Streamlit 的 @st.cache_resource 在 app.py 中管理。
 
+    可选 ``seed`` 参数用于按项目播种：不同 seed 生成不同（但确定）的演示数据，
+    使每个项目显示各自的演示数据。seed 会被转换为 int 偏移量叠加到各固定随机种子。
+
     Usage::
 
-        provider = DemoDataProvider()
+        provider = DemoDataProvider(seed="proj_12345678")
         trend = provider.trend_data          # pd.DataFrame
         class_dist = provider.class_distribution  # dict
         ...
     """
 
-    def __init__(self) -> None:
+    def __init__(self, seed: str | None = None) -> None:
+        self._seed = seed
+        self._seed_offset = self._compute_seed_offset(seed)
         self._trend: pd.DataFrame | None = None
         self._class_dist: dict[str, int] | None = None
         self._confidence: pd.DataFrame | None = None
@@ -164,44 +190,54 @@ class DemoDataProvider:
         self._activity: list[tuple[str, str, str]] | None = None
         self._reports: list[dict] | None = None
 
+    @staticmethod
+    def _compute_seed_offset(seed: str | None) -> int:
+        """将 seed 字符串转换为确定性 int 偏移量（0~999）。
+
+        使用字符码求和而非 ``hash()``，避免 PYTHONHASHSEED 导致的跨进程不确定性。
+        """
+        if not seed:
+            return 0
+        return sum(ord(c) for c in seed) % 1000
+
     @property
     def trend_data(self) -> pd.DataFrame:
         if self._trend is None:
-            self._trend = generate_trend_data(30)
+            self._trend = generate_trend_data(30, self._seed_offset)
         return self._trend
 
     @property
     def class_distribution(self) -> dict[str, int]:
         if self._class_dist is None:
-            self._class_dist = generate_class_distribution()
+            self._class_dist = generate_class_distribution(self._seed_offset)
         return self._class_dist
 
     @property
     def confidence_samples(self) -> pd.DataFrame:
         if self._confidence is None:
-            self._confidence = generate_confidence_samples()
+            self._confidence = generate_confidence_samples(200, self._seed_offset)
         return self._confidence
 
     @property
     def location_data(self) -> pd.DataFrame:
         if self._locations is None:
-            self._locations = generate_location_data()
+            self._locations = generate_location_data(self._seed_offset)
         return self._locations
 
     @property
     def recent_inspections(self) -> list[dict]:
         if self._recent is None:
-            self._recent = generate_recent_inspections()
+            self._recent = generate_recent_inspections(8, self._seed_offset)
         return self._recent
 
     @property
     def activity_feed(self) -> list[tuple[str, str, str]]:
         if self._activity is None:
-            self._activity = generate_activity_feed()
+            self._activity = generate_activity_feed(6, self._seed_offset)
         return self._activity
 
     @property
     def report_entries(self) -> list[dict]:
         if self._reports is None:
-            self._reports = generate_report_entries()
+            self._reports = generate_report_entries(25, self._seed_offset)
         return self._reports
