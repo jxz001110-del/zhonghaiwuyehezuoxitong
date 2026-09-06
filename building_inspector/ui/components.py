@@ -62,7 +62,7 @@ def render_metric_cards(
         damage_types: Ordered list of class names to display. Defaults to the 4 built-in types.
     """
     if damage_types is None:
-        damage_types = ["裂缝", "脱皮", "醉酒行人", "入侵人员"]
+        damage_types = list(counts.keys()) or ["裂缝", "脱皮", "醉酒行人", "入侵人员"]
 
     cols = st.columns(len(damage_types))
     for col, dt in zip(cols, damage_types):

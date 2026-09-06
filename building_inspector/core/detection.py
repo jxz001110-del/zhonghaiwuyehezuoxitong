@@ -22,12 +22,59 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from building_inspector.core.types import Detection
-from building_inspector.core.constants import CLASS_ID_TO_NAME, CLASS_ID_TO_COLOR_BGR, CJK_FONT_CANDIDATES
+from building_inspector.core.constants import (
+    CLASS_DEFINITIONS,
+    CLASS_ID_TO_NAME,
+    CJK_FONT_CANDIDATES,
+)
 
 logger = logging.getLogger(__name__)
 
-# Default color for unknown class IDs
-_DEFAULT_COLOR_BGR = (0, 255, 0)  # Green
+# 名称 → BGR 颜色（从类别定义派生），未知类别用稳定调色板取色
+_NAME_TO_COLOR_BGR: dict[str, tuple[int, int, int]] = {
+    c.name: c.color_bgr for c in CLASS_DEFINITIONS.values()
+}
+
+_COLOR_PALETTE: list[tuple[int, int, int]] = [
+    (0, 255, 0),     # 绿
+    (0, 0, 255),     # 红
+    (255, 0, 0),     # 蓝
+    (0, 255, 255),   # 黄
+    (255, 0, 255),   # 品红
+    (255, 255, 0),   # 青
+    (0, 165, 255),   # 橙
+    (204, 0, 204),   # 紫
+]
+
+
+def _resolve_class_id_to_name(model: object) -> dict[int, str]:
+    """从加载的 YOLO 模型中读取类别名映射，失败时回退到常量表。
+
+    这样不同模型（如裂缝模型 / 空鼓模型）能各自显示自己的类别名，
+    而不是被硬编码的 CLASS_ID_TO_NAME 覆盖。
+    """
+    try:
+        names = getattr(model, "names", None)
+        if isinstance(names, dict):
+            return {int(k): str(v) for k, v in names.items()}
+    except Exception:
+        pass
+    return dict(CLASS_ID_TO_NAME)
+
+
+def _color_for_class_name(name: str) -> tuple[int, int, int]:
+    """按类别名解析 BGR 颜色；未知类别用稳定的调色板取色。"""
+    if name in _NAME_TO_COLOR_BGR:
+        return _NAME_TO_COLOR_BGR[name]
+    idx = sum(ord(ch) for ch in name) % len(_COLOR_PALETTE)
+    return _COLOR_PALETTE[idx]
+_CLASS_NAME_TRANSLATION: dict[str, str] = {
+    "hollow": "空鼓",
+    "crack": "裂缝",
+}
+
+def _translate_class_name(name: str) -> str:
+    return _CLASS_NAME_TRANSLATION.get(name, name)
 
 # ── 中文字体加载（模块级缓存，避免重复文件 I/O）──
 _CJK_FONT: ImageFont.ImageFont | ImageFont.FreeTypeFont | None = None
@@ -86,9 +133,12 @@ def run_inference(
     if boxes is None:
         return detections
 
+    class_id_to_name = _resolve_class_id_to_name(model)
+
     for box in boxes:
         class_id = int(box.cls.item())
-        class_name = CLASS_ID_TO_NAME.get(class_id, str(class_id))
+        class_name = class_id_to_name.get(class_id, str(class_id))
+        class_name = _translate_class_name(class_name)
         detections.append(
             Detection(
                 class_name=class_name,
@@ -137,7 +187,7 @@ def annotate_image(
 
     for det in detections:
         x1, y1, x2, y2 = det.bbox
-        color_bgr = CLASS_ID_TO_COLOR_BGR.get(det.class_id, _DEFAULT_COLOR_BGR)
+        color_bgr = _color_for_class_name(det.class_name)
         # PIL 使用 RGB 颜色空间，需要转换
         color_rgb = (color_bgr[2], color_bgr[1], color_bgr[0])
 

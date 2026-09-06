@@ -8,13 +8,7 @@ model_path: "models/best.pt"        # ← 你的模型文件路径
 device: "cpu"                       # cuda / cpu / 0
 confidence: 0.1                     # 检测置信度阈值
 iou: 0.45                            # NMS IOU 阈值
-
-model_path: models/best.pt
-device: cpu
-confidence: 0.5
-iou: 0.45
 classes:
-
   0: "裂缝"
 
 camera:

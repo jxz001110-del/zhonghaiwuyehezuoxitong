@@ -29,7 +29,7 @@ Thumbs.db
 reports/
 
 # Models (large binary files — use Git LFS or external storage)
-models/*.pt
+#models/*.pt#
 
 # Runtime project data (project selector instances)
 projects/
