@@ -6,7 +6,7 @@
   3. 模型文件管理（上传.pt、查看列表、切换当前模型）
   4. 检测类别列表（只读展示，来源于 config.yaml）
 
-保存机制: 点击"保存设置" → 更新 AppConfig 字段 → write_yaml() 写回 config.yaml
+保存机制: 点击"保存设置" 更新 AppConfig 字段 write_yaml() 写回 config.yaml
 """
 
 from __future__ import annotations
@@ -101,8 +101,8 @@ def _render_llm_section(config: AppConfig) -> LLMConfig:
 
     Returns a new ``LLMConfig`` reflecting user edits.
     """
-    st.markdown("### 🤖 LLM API 配置")
-    st.caption("配置 AI 分析报告与智能问答所使用的语言模型。")
+    st.markdown("### LLM API 配置")
+    st.caption("配置 分析报告与智能问答所使用的语言模型。")
 
     llm = config.llm
 
@@ -152,7 +152,7 @@ def _render_llm_section(config: AppConfig) -> LLMConfig:
     # Test connection
     test_col1, test_col2 = st.columns([1, 3])
     with test_col1:
-        if st.button("🔌 测试连接", key="settings_test_llm", use_container_width=True):
+        if st.button("测试连接", key="settings_test_llm", use_container_width=True):
             with test_col2:
                 with st.spinner("正在测试连接…"):
                     _test_llm_connection(
@@ -197,7 +197,7 @@ def _test_llm_connection(api_base: str, api_key: str, model_name: str) -> None:
             max_tokens=5,
             timeout=10,
         )
-        st.success(f"连接成功！端点 {api_base} 可访问。", icon="✅")
+        st.success(f"连接成功！端点 {api_base} 可访问。")
     except Exception as exc:
         st.error(f"连接失败: {exc}")
 
@@ -207,7 +207,7 @@ def _render_system_section(config: AppConfig) -> tuple[str, str, float, str]:
 
     Returns a tuple of ``(report_output_dir, inspector_name, confidence, device)``.
     """
-    st.markdown("### ⚙️ 系统设置")
+    st.markdown("### 系统设置")
     st.caption("应用级参数与运行环境配置。")
 
     col1, col2 = st.columns(2)
@@ -256,7 +256,7 @@ def _render_model_files_section(config: AppConfig) -> str | None:
 
     Returns the selected model path (relative), or ``None`` if unchanged.
     """
-    st.markdown("### 📦 模型文件管理")
+    st.markdown("### 模型文件管理")
     st.caption("管理 YOLO 权重文件（.pt）。上传新模型或切换当前使用的模型。")
 
     models_dir = config._base_dir / "models"
@@ -296,7 +296,7 @@ def _render_model_files_section(config: AppConfig) -> str | None:
         with col1:
             label = f"**{mf['name']}**"
             if is_current:
-                label += " ✅ 当前使用中"
+                label += " 当前使用中"
             st.markdown(
                 f'<p style="margin:8px 0 0 0;">{label}</p>',
                 unsafe_allow_html=True,
@@ -304,7 +304,7 @@ def _render_model_files_section(config: AppConfig) -> str | None:
 
         with col2:
             st.markdown(
-                f'<p style="margin:8px 0 0 0;color:#94a3b8;font-size:0.8rem;">'
+                f'<p style="margin:8px 0 0 0;color:rgba(0,0,0,0.45);font-size:0.8rem;">'
                 f'{mf["size_human"]} · {mf["modified"]}</p>',
                 unsafe_allow_html=True,
             )
@@ -334,8 +334,8 @@ def _render_project_context(project: Project | None) -> None:
         st.markdown(
             '<div style="background:rgba(100,116,139,0.12);border:1px solid rgba(100,116,139,0.3);'
             'border-radius:10px;padding:8px 14px;margin:4px 0 14px 0;">'
-            '<span style="color:#94a3b8;font-weight:600;font-size:0.82rem;">📁 当前项目：未选择</span>'
-            '<span style="color:#64748b;font-size:0.75rem;margin-left:8px;">（本页为系统级设置）</span>'
+            '<span style="color:rgba(0,0,0,0.45);font-weight:600;font-size:0.82rem;">当前项目：未选择</span>'
+            '<span style="color:rgba(0,0,0,0.45);font-size:0.75rem;margin-left:8px;">（本页为系统级设置）</span>'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -345,13 +345,13 @@ def _render_project_context(project: Project | None) -> None:
     location_html = ""
     if project.location:
         location_html = (
-            f'<span style="color:#64748b;font-size:0.75rem;margin-left:8px;">'
-            f'📍 {html.escape(project.location)}</span>'
+            f'<span style="color:rgba(0,0,0,0.45);font-size:0.75rem;margin-left:8px;">'
+            f'{html.escape(project.location)}</span>'
         )
     st.markdown(
         f'<div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);'
         f'border-radius:10px;padding:8px 14px;margin:4px 0 14px 0;">'
-        f'<span style="color:#93c5fd;font-weight:600;font-size:0.82rem;">📁 当前项目：{name}</span>'
+        f'<span style="color:#1677ff;font-weight:600;font-size:0.82rem;">当前项目：{name}</span>'
         f'{location_html}</div>',
         unsafe_allow_html=True,
     )
@@ -399,17 +399,17 @@ def render_settings(
     # ═══════════════════════════════════════════════════════════════════════════
     # Detection-class overview (read-only)
     # ═══════════════════════════════════════════════════════════════════════════
-    st.markdown("### 🏷️ 检测类别")
+    st.markdown("### 检测类别")
     st.caption("当前配置的检测类别（由 config.yaml 定义）。")
     if config.classes:
         cols = st.columns(min(len(config.classes), 4))
         for i, (cls_id, cls_name) in enumerate(sorted(config.classes.items())):
             with cols[i % 4]:
                 st.markdown(
-                    f'<div style="background:rgba(17,24,39,0.6);border:1px solid #1e293b;'
+                    f'<div style="background:#fafafa;border:1px solid #1e293b;'
                     f'border-radius:10px;padding:10px 14px;margin:4px 0;">'
-                    f'<span style="color:#64748b;font-size:0.7rem;">ID {cls_id}</span><br>'
-                    f'<span style="color:#f1f5f9;font-weight:600;">{cls_name}</span></div>',
+                    f'<span style="color:rgba(0,0,0,0.45);font-size:0.7rem;">ID {cls_id}</span><br>'
+                    f'<span style="color:rgba(0,0,0,0.88);font-weight:600;">{cls_name}</span></div>',
                     unsafe_allow_html=True,
                 )
     else:
@@ -422,7 +422,7 @@ def render_settings(
     save_col1, save_col2, save_col3 = st.columns([2, 1, 2])
 
     with save_col2:
-        if st.button("💾 保存设置", key="settings_save", use_container_width=True, type="primary"):
+        if st.button("保存设置", key="settings_save", use_container_width=True, type="primary"):
             # Apply LLM config
             config.llm = new_llm
             # Apply system config
@@ -436,7 +436,7 @@ def render_settings(
 
             try:
                 config.write_yaml()
-                st.success("设置已保存到 config.yaml。部分更改需要重启应用才能生效。", icon="💾")
+                st.success("设置已保存到 config.yaml。部分更改需要重启应用才能生效。")
                 # Only clear config cache (forcing reload of config.yaml on rerun).
                 # Model cache is evicted separately and only when model_path changes.
                 # Avoids unnecessary model reload that can take tens of seconds.
@@ -447,8 +447,8 @@ def render_settings(
 
     # ── Status bar ──
     st.markdown(
-        f'<div style="text-align:center;font-size:0.68rem;color:#475569;margin-top:1rem;">'
-        f"模型状态: {'AI 模型就绪' if model_loaded else '演示模式'} · "
+        f'<div style="text-align:center;font-size:0.68rem;color:rgba(0,0,0,0.45);margin-top:1rem;">'
+        f"模型状态: {'模型就绪' if model_loaded else '演示模式'} · "
         f"设备: {config.device} · "
         f"置信度: {config.confidence:.0%} · "
         f"LLM 提供商: {_PROVIDER_PRESETS.get(config.llm.provider, {}).get('label', config.llm.provider)}"

@@ -270,7 +270,7 @@ def _build_viewer_html(model_data: dict) -> str:
         letter-spacing: 0.02em;
     }}
     #btn-export:hover {{ background: var(--accent-hover); }}
-    #btn-export:disabled {{ background: #475569; cursor: not-allowed; opacity: 0.6; }}
+    #btn-export:disabled {{ background: rgba(0,0,0,0.45); cursor: not-allowed; opacity: 0.6; }}
 
     /* ── Loading overlay ── */
     #loading-overlay {{
@@ -326,9 +326,9 @@ def _build_viewer_html(model_data: dict) -> str:
     <div id="toolbar">
         <button id="btn-wireframe" title="切换线框模式 (W)">▦ 线框</button>
         <button id="btn-reset" title="重置视角 (R)">⟳ 重置</button>
-        <button id="btn-top" title="俯视图 (T)">⬆ 俯视</button>
+        <button id="btn-top" title="俯视图 (T)">俯视</button>
         <button id="btn-front" title="正视图 (F)">⊡ 正视</button>
-        <button id="btn-axes" title="显示/隐藏坐标轴">✚ 坐标轴</button>
+        <button id="btn-axes" title="显示/隐藏坐标轴">坐标轴</button>
     </div>
 
     <!-- Info panel -->
@@ -341,19 +341,19 @@ def _build_viewer_html(model_data: dict) -> str:
     <!-- Inspection point panel -->
     <div id="point-panel">
         <div id="point-panel-header">
-            📍 巡检点 <span class="count" id="point-count">0</span>
+            巡检点 <span class="count" id="point-count">0</span>
         </div>
         <div id="point-list">
-            <div class="empty-hint">🖱 点击模型表面<br>添加巡检标记点</div>
+            <div class="empty-hint">点击模型表面<br>添加巡检标记点</div>
         </div>
         <div id="point-panel-footer">
-            <button id="btn-export" disabled>📥 导出 JSON</button>
+            <button id="btn-export" disabled>导出 JSON</button>
         </div>
     </div>
 
     <!-- Hint bar -->
     <div id="hint-bar">
-        🖱 左键旋转 &nbsp;|&nbsp; 滚轮缩放 &nbsp;|&nbsp; 右键平移 &nbsp;|&nbsp; Shift+左键=标记点 &nbsp;|&nbsp; W 线框 R 重置
+        左键旋转 &nbsp;|&nbsp; 滚轮缩放 &nbsp;|&nbsp; 右键平移 &nbsp;|&nbsp; Shift+左键=标记点 &nbsp;|&nbsp; W 线框 R 重置
     </div>
 
     <!-- ── Model data injection ── -->
@@ -755,7 +755,7 @@ def _build_viewer_html(model_data: dict) -> str:
         loadingTxt.textContent = '';
         loadingOv.innerHTML = `<div style="color:#ef4444;text-align:center;padding:24px;">
             <p style="font-size:15px;font-weight:600;margin-bottom:8px;">模型加载失败</p>
-            <p style="font-size:11px;color:#94a3b8;">${{msg}}</p>
+            <p style="font-size:11px;color:rgba(0,0,0,0.45);">${{msg}}</p>
         </div>`;
     }}
 
@@ -823,7 +823,7 @@ def _build_viewer_html(model_data: dict) -> str:
         btnExport.disabled = inspectionPoints.length === 0;
 
         if (inspectionPoints.length === 0) {{
-            pointList.innerHTML = '<div class="empty-hint">🖱 点击模型表面<br>添加巡检标记点</div>';
+            pointList.innerHTML = '<div class="empty-hint">点击模型表面<br>添加巡检标记点</div>';
             return;
         }}
 
@@ -1026,7 +1026,7 @@ def _render_project_context(project: Project | None) -> None:
         st.markdown(
             '<div style="background:rgba(100,116,139,0.12);border:1px solid rgba(100,116,139,0.3);'
             'border-radius:10px;padding:8px 14px;margin:4px 0 14px 0;">'
-            '<span style="color:#94a3b8;font-weight:600;font-size:0.82rem;">📁 当前项目：未选择</span>'
+            '<span style="color:rgba(0,0,0,0.45);font-weight:600;font-size:0.82rem;">当前项目：未选择</span>'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -1036,13 +1036,13 @@ def _render_project_context(project: Project | None) -> None:
     location_html = ""
     if project.location:
         location_html = (
-            f'<span style="color:#64748b;font-size:0.75rem;margin-left:8px;">'
-            f'📍 {html.escape(project.location)}</span>'
+            f'<span style="color:rgba(0,0,0,0.45);font-size:0.75rem;margin-left:8px;">'
+            f'{html.escape(project.location)}</span>'
         )
     st.markdown(
         f'<div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);'
         f'border-radius:10px;padding:8px 14px;margin:4px 0 14px 0;">'
-        f'<span style="color:#93c5fd;font-weight:600;font-size:0.82rem;">📁 当前项目：{name}</span>'
+        f'<span style="color:#1677ff;font-weight:600;font-size:0.82rem;">当前项目：{name}</span>'
         f'{location_html}</div>',
         unsafe_allow_html=True,
     )
@@ -1078,7 +1078,7 @@ def render_model_viewer(
     """
     _ = config, model_loaded, demo  # accept dependency-injection contract
 
-    st.title("🏢 3D 建筑模型查看器")
+    st.title("3D 建筑模型查看器")
     st.markdown(
         "交互式三维建筑模型查看器 &nbsp;·&nbsp; "
         "支持 GLB / GLTF / OBJ / STL 格式上传 &nbsp;·&nbsp; "
@@ -1101,7 +1101,7 @@ def render_model_viewer(
         st.session_state["_uploaded_file_key"]: str | None = None
 
     # ── Upper: Model loading area ────────────────────────────────────────
-    st.markdown("### 📂 模型加载")
+    st.markdown("### 模型加载")
 
     up_col, info_col = st.columns([1.5, 2])
 
@@ -1200,7 +1200,7 @@ def render_model_viewer(
             key = md.get("preset", "building_a")
             pi = _PRESET_INFO.get(key, {"name": key, "desc": ""})
             st.info(
-                f"📦 当前模型: **{pi['name']}** &nbsp;—&nbsp; {pi['desc']} &nbsp;"
+                f"当前模型: **{pi['name']}** &nbsp;—&nbsp; {pi['desc']} &nbsp;"
                 f"*(预设几何体)*"
             )
         else:
@@ -1210,7 +1210,7 @@ def render_model_viewer(
                 else f"{size_kb / 1024:.1f} MB"
             )
             st.info(
-                f"📦 当前模型: **{md.get('filename', 'unknown')}** &nbsp;"
+                f"当前模型: **{md.get('filename', 'unknown')}** &nbsp;"
                 f"· 格式: {md.get('format', '?').upper()} &nbsp;"
                 f"· 大小: {size_str}"
             )
@@ -1218,18 +1218,18 @@ def render_model_viewer(
     st.markdown("---")
 
     # ── Middle: 3D viewer iframe ──────────────────────────────────────────
-    st.markdown("### 🖥️ 3D 查看器")
+    st.markdown("### 3D 查看器")
 
     html_content = _build_viewer_html(st.session_state["_model_data"])
     st.components.v1.html(html_content, height=650, scrolling=False)
 
     # ── Lower: inspection point instructions ──────────────────────────────
-    st.markdown("### 📍 巡检点管理")
+    st.markdown("### 巡检点管理")
     cols = st.columns([2, 1])
     with cols[0]:
         st.caption(
             "**操作提示** &nbsp;|&nbsp; "
-            "🖱 左键拖拽旋转 &nbsp;|&nbsp; 滚轮缩放 &nbsp;|&nbsp; 右键平移 &nbsp;|&nbsp; "
+            "左键拖拽旋转 &nbsp;|&nbsp; 滚轮缩放 &nbsp;|&nbsp; 右键平移 &nbsp;|&nbsp; "
             "**Shift + 点击** 模型表面标记巡检点 &nbsp;|&nbsp; "
             "**W** 线框 &nbsp;|&nbsp; **R** 重置视角 &nbsp;|&nbsp; **T** 俯视 &nbsp;|&nbsp; **F** 正视"
         )

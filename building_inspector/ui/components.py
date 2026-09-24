@@ -4,12 +4,12 @@
 遵循单一职责原则：本模块只负责 UI 渲染，不包含业务逻辑。
 
 核心组件:
-  page_header()              —— 统一的页面标题（图标+标题+副标题+渐变分割线）
+  page_header()              —— 统一的页面标题（标题+副标题+分割线）
   render_metric_cards()      —— 按类别展示检测数的指标卡片行
-  severity_badge()           —— 严重程度文字徽章（🔴严重 🟡一般 🟢良好）
+  severity_badge()           —— 严重程度文字徽章（严重/一般/良好）
   severity_display_color()   —— 严重程度对应的 CSS 颜色
   empty_state()              —— 居中空状态占位符
-  render_model_status_badge() —— 侧边栏模型状态指示器（就绪/演示模式）
+  render_model_status_badge() —— 侧边栏模型状态指示器（已加载/未加载）
   render_model_selector()    —— 侧边栏模型选择下拉框 + 元数据卡片 + 上传入口
 """
 
@@ -23,7 +23,6 @@ import streamlit as st
 
 from building_inspector.core.constants import (
     CLASS_NAME_TO_ICON,
-    CLASS_NAME_TO_CSS_COLOR,
     classify_severity,
     severity_icon,
 )
@@ -32,21 +31,23 @@ logger = logging.getLogger(__name__)
 
 
 def page_header(icon: str, title: str, subtitle: str) -> None:
-    """Render a consistent page header with gradient divider.
+    """Render a consistent page header with a subtle divider.
 
     Args:
-        icon: Emoji icon for the page.
+        icon: Emoji icon for the page (unused in the business theme).
         title: Page heading.
         subtitle: Descriptive subtitle shown below the title.
     """
     st.markdown(
-        f'<div style="display:flex;align-items:center;gap:12px;margin-bottom:0.25rem;">'
-        f'<div style="font-size:2rem;">{icon}</div>'
-        f'<div><h1 style="margin:0;">{title}</h1>'
-        f'<p style="margin:0;color:#94a3b8;font-size:0.85rem;">{subtitle}</p></div></div>',
+        f'<div style="margin-bottom:0.25rem;">'
+        f'<h1 style="margin:0;">{title}</h1>'
+        f'<p style="margin:0;color:#6b7280;font-size:0.85rem;">{subtitle}</p></div>',
         unsafe_allow_html=True,
     )
-    st.markdown('<div class="gradient-line"></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div style="height:1px;background:#e5e7eb;margin:0.6rem 0 1.4rem 0;"></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def render_metric_cards(
@@ -68,22 +69,20 @@ def render_metric_cards(
     for col, dt in zip(cols, damage_types):
         cnt = counts.get(dt, 0)
         pct = f"{cnt / total * 100:.1f}%" if total else "0%"
-        icon = CLASS_NAME_TO_ICON.get(dt, "📌")
         with col:
-            st.metric(label=f"{icon} {dt}", value=str(cnt), delta=f"{pct} of total")
+            st.metric(label=dt, value=str(cnt), delta=f"{pct} of total")
 
 
 def severity_badge(severity: str) -> str:
-    """Return a color-coded severity badge string for display.
+    """Return a plain-text severity label for display.
 
     Args:
         severity: One of '严重', '一般', '良好'.
 
     Returns:
-        Formatted badge string with emoji icon.
+        The severity string itself.
     """
-    icon = severity_icon(severity)
-    return f"{icon} {severity}"
+    return severity
 
 
 def severity_display_color(severity: str) -> str:
@@ -95,7 +94,7 @@ def severity_display_color(severity: str) -> str:
     Returns:
         Hex color string.
     """
-    return {"严重": "#ef4444", "一般": "#f59e0b", "良好": "#10b981"}.get(
+    return {"严重": "#dc2626", "一般": "#d97706", "良好": "#16a34a"}.get(
         severity, "#6b7280"
     )
 
@@ -104,15 +103,14 @@ def empty_state(icon: str, message: str) -> None:
     """Render a centered empty-state placeholder.
 
     Args:
-        icon: Large emoji icon.
+        icon: Large emoji icon (unused in the business theme).
         message: Descriptive message shown below the icon.
     """
     st.markdown(
         f"""
-        <div style="text-align:center;padding:3rem 1rem;background:rgba(17,24,39,0.5);
-        border:1px dashed #1e293b;border-radius:16px;">
-        <div style="font-size:3rem;margin-bottom:0.5rem;">{icon}</div>
-        <p style="color:#64748b;">{message}</p>
+        <div style="text-align:center;padding:3rem 1rem;background:#ffffff;
+        border:1px dashed #d1d5db;border-radius:10px;">
+        <p style="color:#9ca3af;margin:0;">{message}</p>
         </div>""",
         unsafe_allow_html=True,
     )
@@ -127,11 +125,10 @@ def render_model_status_badge(model_loaded: bool) -> None:
     if model_loaded:
         st.markdown(
             """
-            <div style="display:flex;align-items:center;gap:10px;background:rgba(16,185,129,0.08);
-            border:1px solid rgba(16,185,129,0.25);border-radius:10px;padding:10px 14px;margin:8px 0;">
-            <div style="width:8px;height:8px;border-radius:50%;background:#10b981;
-            animation:pulse-glow 2s ease-in-out infinite;"></div>
-            <span style="color:#6ee7b7;font-weight:600;font-size:0.78rem;">AI 模型就绪</span>
+            <div style="display:flex;align-items:center;gap:8px;background:#f0fdf4;
+            border:1px solid #bbf7d0;border-radius:8px;padding:9px 14px;margin:8px 0;">
+            <div style="width:8px;height:8px;border-radius:50%;background:#16a34a;"></div>
+            <span style="color:#15803d;font-weight:600;font-size:0.8rem;">模型已加载</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -139,11 +136,10 @@ def render_model_status_badge(model_loaded: bool) -> None:
     else:
         st.markdown(
             """
-            <div style="display:flex;align-items:center;gap:10px;background:rgba(239,68,68,0.08);
-            border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:10px 14px;margin:8px 0;">
-            <div style="width:8px;height:8px;border-radius:50%;background:#ef4444;
-            animation:pulse-glow 2s ease-in-out infinite;"></div>
-            <span style="color:#fca5a5;font-weight:600;font-size:0.78rem;">演示模式</span>
+            <div style="display:flex;align-items:center;gap:8px;background:#fef2f2;
+            border:1px solid #fecaca;border-radius:8px;padding:9px 14px;margin:8px 0;">
+            <div style="width:8px;height:8px;border-radius:50%;background:#dc2626;"></div>
+            <span style="color:#b91c1c;font-weight:600;font-size:0.8rem;">模型未加载</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -180,17 +176,17 @@ def render_model_selector(
     """
     # ── Section label ────────────────────────────────────────────────────────
     st.markdown(
-        '<p style="font-size:0.7rem;color:#64748b;text-transform:uppercase;'
+        '<p style="font-size:0.72rem;color:#6b7280;text-transform:uppercase;'
         'letter-spacing:0.05em;font-weight:600;margin-bottom:4px;">'
-        '🤖 YOLO 模型选择</p>',
+        'YOLO 模型选择</p>',
         unsafe_allow_html=True,
     )
 
     # ── No models available → upload entry ───────────────────────────────────
     if not available_models:
-        st.warning("📭 models/ 目录中没有模型文件")
+        st.warning("models/ 目录中没有模型文件")
         st.markdown(
-            '<p style="font-size:0.72rem;color:#94a3b8;">'
+            '<p style="font-size:0.72rem;color:#6b7280;">'
             '上传 .pt 模型文件以开始检测</p>',
             unsafe_allow_html=True,
         )
@@ -241,7 +237,7 @@ def render_model_selector(
     _render_model_metadata_card(selected_model)
 
     # ── Upload expander (always available) ───────────────────────────────────
-    with st.expander("📤 上传新模型"):
+    with st.expander("上传新模型"):
         uploaded_file = st.file_uploader(
             "选择 .pt 文件",
             type=["pt"],
@@ -273,19 +269,19 @@ def _render_model_metadata_card(meta: dict) -> None:
 
     st.markdown(
         f"""
-        <div style="background:rgba(17,24,39,0.6);border:1px solid #1e293b;
-        border-radius:8px;padding:8px 12px;font-size:0.7rem;margin-top:6px;">
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;
+        border-radius:8px;padding:8px 12px;font-size:0.72rem;margin-top:6px;">
             <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
-                <span style="color:#64748b;">类别数</span>
-                <span style="color:#f1f5f9;font-weight:600;">{meta['num_classes']}</span>
+                <span style="color:#6b7280;">类别数</span>
+                <span style="color:#1f2937;font-weight:600;">{meta['num_classes']}</span>
             </div>
             <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
-                <span style="color:#64748b;">文件大小</span>
-                <span style="color:#f1f5f9;font-weight:600;">{meta['size_mb']} MB</span>
+                <span style="color:#6b7280;">文件大小</span>
+                <span style="color:#1f2937;font-weight:600;">{meta['size_mb']} MB</span>
             </div>
             <div style="margin-top:4px;">
-                <span style="color:#64748b;display:block;margin-bottom:2px;">类别</span>
-                <span style="color:#94a3b8;font-size:0.65rem;">{classes_str}</span>
+                <span style="color:#6b7280;display:block;margin-bottom:2px;">类别</span>
+                <span style="color:#4b5563;font-size:0.65rem;">{classes_str}</span>
             </div>
         </div>
         """,
@@ -307,5 +303,122 @@ def _save_uploaded_model(uploaded_file, dest_path: Path) -> None:
         f.write(uploaded_file.getbuffer())
 
     logger.info("Model uploaded and saved to %s", dest_path)
-    st.success(f"✅ 已保存: {uploaded_file.name}  →  models/")
+    st.success(f"已保存: {uploaded_file.name}  →  models/")
     st.rerun()
+
+def render_detection_class_filter(model: object) -> list[str] | None:
+    """渲染「检测类别」多选控件，返回勾选的中文类别名列表。
+
+    供单张检测/批量巡检等页面使用：用户勾选要保留的缺陷类别，
+    推理结果按返回的类别名列表过滤。
+
+    Args:
+        model: 已加载的 YOLO 模型实例（可为 None）。
+
+    Returns:
+        勾选的中文类别名列表；模型不可用或无法读取类别时返回 None（不加过滤）。
+    """
+    from building_inspector.core.detection import get_model_chinese_class_names
+
+    if model is None:
+        return None
+
+    names = get_model_chinese_class_names(model)
+    if not names:
+        return None
+
+    st.markdown(
+        '<p style="font-size:0.72rem;color:#6b7280;text-transform:uppercase;'
+        'letter-spacing:0.05em;font-weight:600;margin-bottom:4px;">'
+        '检测类别</p>',
+        unsafe_allow_html=True,
+    )
+    return st.multiselect(
+        "选择要检测的缺陷类别",
+        names,
+        default=names,
+        label_visibility="collapsed",
+        key="_detection_class_filter",
+    )
+
+
+
+# ── 检测手段（可见光 / 红外热像 / 超声波）──
+
+
+def render_detection_mode_selector() -> str:
+    """渲染「检测方式」分段控件（可见光 / 红外热像 / 超声波），返回选中的方式名。
+
+    以 session_state["_detection_mode"] 作为唯一真值源（非控件 key），
+    控件使用独立 key 并在变化时同步回真值源 + rerun，
+    从而使 app.py 能据此自动重新加载该检测方式绑定的模型。
+    """
+    from building_inspector.core.defect_taxonomy import get_mode_names
+
+    modes = get_mode_names()
+    current = st.session_state.get("_detection_mode", modes[0])
+    if current not in modes:
+        current = modes[0]
+    st.session_state["_detection_mode"] = current
+
+    with st.container(key="mode_selector"):
+        picked = st.radio(
+            "检测方式",
+            modes,
+            index=modes.index(current),
+            horizontal=True,
+            label_visibility="collapsed",
+            key="_detection_mode_widget",
+        )
+
+    picked = picked or current
+    if picked != current:
+        st.session_state["_detection_mode"] = picked
+        st.rerun()
+    return current
+
+
+def get_current_detection_mode() -> str:
+    """返回当前选中的检测手段（未初始化时回退为第一个手段）。"""
+    from building_inspector.core.defect_taxonomy import get_mode_names
+
+    modes = get_mode_names()
+    return st.session_state.get("_detection_mode", modes[0])
+
+
+def render_defect_taxonomy_panel(mode: str) -> None:
+    """渲染指定检测方式的「可检测缺陷」面板（大类 → 细分缺陷）。
+
+    Args:
+        mode: 检测方式名（如 "可见光" / "红外热像" / "超声波"）。
+    """
+    from building_inspector.core.defect_taxonomy import get_categories, get_mode_description
+
+    desc = get_mode_description(mode)
+    categories = get_categories(mode)
+    if not categories:
+        st.info("该检测方式尚未配置可检测缺陷清单。")
+        return
+
+    blocks = ""
+    for cat, defects in categories.items():
+        chips = "".join(
+            '<span style="display:inline-block;background:#e6f4ff;color:#1677ff;'
+            'border:1px solid #91caff;border-radius:4px;padding:1px 10px;'
+            'font-size:0.75rem;margin:2px 6px 2px 0;line-height:1.7;">%s</span>' % d
+            for d in defects
+        )
+        blocks += (
+            '<div style="margin-bottom:10px;">'
+            '<div style="font-weight:600;color:rgba(0,0,0,0.88);font-size:0.82rem;'
+            'margin-bottom:5px;">%s</div>'
+            '<div>%s</div></div>' % (cat, chips)
+        )
+
+    st.markdown(
+        '<div class="ant-card">'
+        '<div class="ant-card-title">检测方式：%s —— 可检测缺陷</div>'
+        '<div style="color:rgba(0,0,0,0.45);font-size:0.8rem;margin-bottom:10px;">%s</div>'
+        '%s</div>' % (mode, desc, blocks),
+        unsafe_allow_html=True,
+    )

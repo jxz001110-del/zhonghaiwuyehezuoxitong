@@ -7,7 +7,7 @@
   4. 报告表格（编号、日期、位置、图片数、损伤数、严重程度、大小、巡检员）
   5. 逐报告详情（下载/预览按钮 + 元数据卡片）
 
-数据流: 项目 reports/ 目录下的真实 PDF 文件 → 筛选 → 排序 → 展示
+数据流: 项目 reports/ 目录下的真实 PDF 文件 筛选 排序 展示
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def render_report_archive(
     # ── 筛选器 ──
     fc1, fc2, fc3, fc4 = st.columns([2, 2, 1.5, 2])
     with fc1:
-        search_query = st.text_input("🔍 搜索编号或文件名", placeholder="例如：report_2026 或 报告")
+        search_query = st.text_input("搜索编号或文件名", placeholder="例如：report_2026 或 报告")
     with fc2:
         severity_filter = st.multiselect("严重程度", ["严重", "一般", "良好", "未知"],
                                          default=["严重", "一般", "良好", "未知"])
@@ -134,10 +134,10 @@ def render_report_archive(
     if filtered:
         bc1, bc2, _ = st.columns([2, 1, 4])
         with bc1:
-            if st.button("📥 下载全部筛选结果（模拟）", use_container_width=True):
+            if st.button("下载全部筛选结果（模拟）", use_container_width=True):
                 st.info(f"将下载 {len(filtered)} 份报告的 ZIP 压缩包。此功能需服务端实现。")
         with bc2:
-            st.button("🔄 刷新", use_container_width=True)
+            st.button("刷新", use_container_width=True)
 
     st.markdown("---")
 
@@ -146,7 +146,7 @@ def render_report_archive(
         empty_state("📭", "没有匹配筛选条件的报告，请尝试调整搜索条件。")
         return
 
-    st.markdown(f'<p style="color:#94a3b8;font-size:0.85rem;margin-bottom:8px;">显示 {len(filtered)} 份报告</p>',
+    st.markdown(f'<p style="color:rgba(0,0,0,0.45);font-size:0.85rem;margin-bottom:8px;">显示 {len(filtered)} 份报告</p>',
                 unsafe_allow_html=True)
 
     table_df = pd.DataFrame(filtered)
@@ -166,21 +166,21 @@ def render_report_archive(
     )
 
     # ── 逐报告详情 ──
-    with st.expander("📄 报告详情与操作", expanded=False):
+    with st.expander("报告详情与操作", expanded=False):
         for entry in filtered[:10]:
             dc1, dc2, dc3 = st.columns([4, 1, 1])
             with dc1:
                 sev_color = severity_display_color(entry["severity"])
                 st.markdown(f"""
-                <div style="background:rgba(17,24,39,0.6);border:1px solid #1e293b;border-radius:10px;
+                <div style="background:#fafafa;border:1px solid #1e293b;border-radius:10px;
                 padding:10px 16px;margin-bottom:4px;">
-                <strong style="color:#f1f5f9;">{entry['id']}</strong>
+                <strong style="color:rgba(0,0,0,0.88);">{entry['id']}</strong>
                 <span style="margin-left:8px;background:{sev_color}20;color:{sev_color};padding:2px 10px;
                 border-radius:12px;font-size:0.75rem;font-weight:600;">{entry['severity']}</span>
-                <br><span style="color:#94a3b8;font-size:0.8rem;">{entry['date']} · {entry['location']}
+                <br><span style="color:rgba(0,0,0,0.45);font-size:0.8rem;">{entry['date']} · {entry['location']}
                 · {entry['images']} 张图片 · {entry['damages']} 处损伤 · {entry['size_kb']} KB · {entry['inspector']}</span>
                 </div>""", unsafe_allow_html=True)
             with dc2:
-                st.button("⬇ 下载", key=f"dl_{entry['id']}", use_container_width=True)
+                st.button("下载", key=f"dl_{entry['id']}", use_container_width=True)
             with dc3:
-                st.button("👁 预览", key=f"pv_{entry['id']}", use_container_width=True)
+                st.button("预览", key=f"pv_{entry['id']}", use_container_width=True)

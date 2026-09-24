@@ -3,7 +3,7 @@
 功能流程:
   1. 设置参数（置信度阈值、自动生成报告、缩略图显示）
   2. 上传多张图片（上限 MAX_BATCH_SIZE=50）
-  3. 逐张处理：解码 → 缩放 → YOLO推理 → 标注
+  3. 逐张处理：解码 缩放 YOLO推理 标注
   4. 进度条实时显示处理状态
   5. 结果汇总：指标卡片 + 逐文件汇总表
   6. 自动生成 PDF 报告 + 缩略图画廊
@@ -29,7 +29,14 @@ from building_inspector.core.types import Project
 from building_inspector.services.analytics import compute_class_counts
 from building_inspector.services.project_repository import ProjectRepository
 from building_inspector.services.report_generator import get_report_builder
-from building_inspector.ui.components import empty_state, page_header, render_metric_cards
+from building_inspector.ui.components import (
+    empty_state,
+    get_current_detection_mode,
+    render_defect_taxonomy_panel,
+    page_header,
+    render_detection_class_filter,
+    render_metric_cards,
+)
 
 
 def render_batch_patrol(
@@ -51,11 +58,13 @@ def render_batch_patrol(
         f"当前项目：{project.name} · 上传多张图片，批量检测并生成统一报告",
     )
 
+    render_defect_taxonomy_panel(get_current_detection_mode())
+
     if not model_loaded:
-        st.warning("⚠️ AI 模型未加载。请将模型权重文件放到 `models/best.pt`。")
+        st.warning("模型未加载。请将模型权重文件放到 `models/best.pt`。")
 
     # ── 设置 ──
-    with st.expander("⚙️ 批量设置", expanded=False):
+    with st.expander("批量设置", expanded=False):
         sc1, sc2, sc3 = st.columns(3)
         with sc1:
             batch_confidence = st.slider("置信度阈值", 0.1, 0.99, float(config.confidence), 0.05)
@@ -78,15 +87,18 @@ def render_batch_patrol(
         st.error(f"批量上限为 {MAX_BATCH_SIZE} 张，你上传了 {len(files)} 张。")
         st.stop()
 
+    # ── 检测类别多选（多类检测：只保留勾选的类别）──
+    selected_classes = render_detection_class_filter(model)
+
     st.markdown(f"""
     <div style="display:flex;align-items:center;gap:10px;background:rgba(59,130,246,0.08);
     border:1px solid rgba(59,130,246,0.25);border-radius:12px;padding:14px 18px;margin:12px 0;">
-    <span style="font-size:1.3rem;">📦</span>
+    
     <span style="color:#93c5fd;font-weight:500;">{len(files)} 张图片已就绪 · 预计耗时 ~{len(files) * 0.3:.1f}s</span>
     </div>
     """, unsafe_allow_html=True)
 
-    if not st.button("🚀 开始批量巡检", type="primary"):
+    if not st.button("开始批量巡检", type="primary"):
         return
 
     all_detections = []
@@ -119,6 +131,8 @@ def render_batch_patrol(
 
             img, _ = resize_if_needed(img)
             detections = run_inference(model, img, confidence=batch_confidence, iou=config.iou)
+            if selected_classes is not None:
+                detections = [d for d in detections if d.class_name in selected_classes]
             annotated = annotate_image(img, detections)
 
             all_detections.extend(detections)
@@ -137,20 +151,20 @@ def render_batch_patrol(
 
     status_placeholder.markdown("""
     <div style="display:flex;align-items:center;gap:10px;padding:8px 0;">
-    <span style="font-size:1.2rem;">✅</span>
+    
     <span style="color:#6ee7b7;font-weight:600;">巡检完成 —— 报告已就绪</span>
     </div>""", unsafe_allow_html=True)
 
     # ── 结果 ──
     st.markdown("---")
-    st.markdown('<h3 style="margin-bottom:1rem;">📊 批量巡检结果</h3>', unsafe_allow_html=True)
+    st.markdown('<h3 style="margin-bottom:1rem;">批量巡检结果</h3>', unsafe_allow_html=True)
     counts = compute_class_counts(all_detections)
     render_metric_cards(counts, len(all_detections))
 
-    st.markdown('<h3 style="margin:1rem 0 0.5rem 0;">📋 逐文件汇总</h3>', unsafe_allow_html=True)
+    st.markdown('<h3 style="margin:1rem 0 0.5rem 0;">逐文件汇总</h3>', unsafe_allow_html=True)
     st.dataframe(pd.DataFrame(all_metadata), use_container_width=True, hide_index=True)
 
-    success_msg = f"✅ 巡检完成：{len(files)} 张图片，检测到 {len(all_detections)} 处损伤"
+    success_msg = f"巡检完成：{len(files)} 张图片，检测到 {len(all_detections)} 处损伤"
     if failed_files:
         success_msg += f"（{len(failed_files)} 张跳过）"
     st.success(success_msg)
@@ -164,13 +178,13 @@ def render_batch_patrol(
         if rpt_path:
             with open(rpt_path, "rb") as f:
                 st.download_button(
-                    "⬇ 下载完整巡检报告（PDF）",
+                    "下载完整巡检报告（PDF）",
                     f.read(), Path(rpt_path).name, "application/pdf", use_container_width=True,
                 )
 
     # ── 缩略图 ──
     if show_thumbs and all_annotated:
-        with st.expander(f"📷 检测缩略图（{len(all_annotated)} 张）",
+        with st.expander(f"检测缩略图（{len(all_annotated)} 张）",
                          expanded=len(all_annotated) <= 8):
             thumbs = all_annotated[:20]
             rows = [thumbs[i : i + 4] for i in range(0, len(thumbs), 4)]

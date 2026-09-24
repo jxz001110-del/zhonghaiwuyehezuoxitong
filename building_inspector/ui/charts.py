@@ -30,15 +30,15 @@ from building_inspector.core.constants import CLASS_NAME_TO_CSS_COLOR, CHART_HEI
 
 # ── Shared Layout Template ─────────────────────────────────────────────────────
 PLOTLY_BASE_LAYOUT: dict = dict(
-    template="plotly_dark",
-    paper_bgcolor="rgba(10,14,23,0)",
-    plot_bgcolor="rgba(10,14,23,0)",
-    font=dict(color="#94a3b8", size=12),
+    template="plotly_white",
+    paper_bgcolor="rgba(255,255,255,0)",
+    plot_bgcolor="rgba(255,255,255,0)",
+    font=dict(color="#4b5563", size=12),
     margin=dict(l=10, r=10, t=40, b=10),
     hovermode="x unified",
     legend=dict(orientation="h", y=1.15, x=0, font=dict(size=11)),
-    xaxis=dict(showgrid=True, gridcolor="#1e293b", zeroline=False),
-    yaxis=dict(showgrid=True, gridcolor="#1e293b", zeroline=False),
+    xaxis=dict(showgrid=True, gridcolor="#e5e7eb", zeroline=False),
+    yaxis=dict(showgrid=True, gridcolor="#e5e7eb", zeroline=False),
 )
 
 CHART_DISPLAY_CONFIG: dict = {"displayModeBar": False}
@@ -169,7 +169,7 @@ def donut_chart(
     fig = go.Figure(go.Pie(
         labels=names, values=values,
         hole=hole,
-        marker=dict(colors=colors, line=dict(color="#0a0e17", width=2)),
+        marker=dict(colors=colors, line=dict(color="#ffffff", width=2)),
         textinfo="label+percent", textfont=dict(size=12),
         sort=False,
     ))
@@ -179,7 +179,7 @@ def donut_chart(
     fig.update_layout(**layout)
     fig.add_annotation(
         text=f"<b>{total}</b><br><span style='font-size:11px;color:#94a3b8'>合计</span>",
-        x=0.5, y=0.5, showarrow=False, font=dict(size=22, color="#f1f5f9"),
+        x=0.5, y=0.5, showarrow=False, font=dict(size=22, color="#1f2937"),
     )
     return fig
 

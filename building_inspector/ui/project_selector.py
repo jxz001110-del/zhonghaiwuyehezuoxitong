@@ -50,7 +50,7 @@ def render_project_selector(repo: ProjectRepository) -> Project | None:
     # ── 下拉框 ─────────────────────────────────────────────────────────────
     st.markdown(
         '<p style="font-size:0.7rem;color:#64748b;text-transform:uppercase;'
-        'letter-spacing:0.05em;font-weight:600;margin-bottom:4px;">📁 项目中心</p>',
+        'letter-spacing:0.05em;font-weight:600;margin-bottom:4px;">项目中心</p>',
         unsafe_allow_html=True,
     )
     selected_label = st.selectbox(
@@ -67,17 +67,17 @@ def render_project_selector(repo: ProjectRepository) -> Project | None:
     if current.location:
         st.markdown(
             f'<p style="font-size:0.68rem;color:#64748b;margin:-8px 0 6px 0;">'
-            f'📍 {current.location}</p>',
+            f'{current.location}</p>',
             unsafe_allow_html=True,
         )
 
     # ── 新建 / 删除按钮行 ─────────────────────────────────────────────────
     col_new, col_del = st.columns(2)
     with col_new:
-        if st.button("➕ 新建项目", key="_new_project_btn"):
+        if st.button("新建项目", key="_new_project_btn"):
             st.session_state["_new_project_open"] = True
     with col_del:
-        if st.button("🗑 删除项目", key="_delete_project_btn"):
+        if st.button("删除项目", key="_delete_project_btn"):
             st.session_state["_delete_project_open"] = True
 
     # ── 新建项目输入区 ─────────────────────────────────────────────────────

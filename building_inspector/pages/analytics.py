@@ -63,11 +63,11 @@ def render_analytics(
     # ── 第一行：趋势图 + 饼图 ──
     r1c1, r1c2 = st.columns([3, 2])
     with r1c1:
-        st.markdown('<h3 style="margin-bottom:0.25rem;">📈 检测趋势</h3>', unsafe_allow_html=True)
+        st.markdown('<h3 style="margin-bottom:0.25rem;">检测趋势</h3>', unsafe_allow_html=True)
         render_chart(line_chart(trend_df))
 
     with r1c2:
-        st.markdown('<h3 style="margin-bottom:0.25rem;">🍩 类别分布</h3>', unsafe_allow_html=True)
+        st.markdown('<h3 style="margin-bottom:0.25rem;">类别分布</h3>', unsafe_allow_html=True)
         class_dist = demo.class_distribution
         filtered_dist = {k: v for k, v in class_dist.items() if k in class_filter} or class_dist
         render_chart(donut_chart(filtered_dist))
@@ -77,11 +77,11 @@ def render_analytics(
     # ── 第二行：置信度直方图 + 位置排行 ──
     r2c1, r2c2 = st.columns([1, 1])
     with r2c1:
-        st.markdown('<h3 style="margin-bottom:0.25rem;">📊 置信度分布</h3>', unsafe_allow_html=True)
+        st.markdown('<h3 style="margin-bottom:0.25rem;">置信度分布</h3>', unsafe_allow_html=True)
         render_chart(confidence_histogram(demo.confidence_samples, class_filter=class_filter))
 
     with r2c2:
-        st.markdown('<h3 style="margin-bottom:0.25rem;">🏢 各位置损伤排行</h3>', unsafe_allow_html=True)
+        st.markdown('<h3 style="margin-bottom:0.25rem;">各位置损伤排行</h3>', unsafe_allow_html=True)
         loc_df = demo.location_data
         loc_melted = loc_df.melt(id_vars="location", var_name="类别", value_name="数量")
         if class_filter:
@@ -92,7 +92,7 @@ def render_analytics(
     st.markdown("---")
 
     # ── 汇总统计 ──
-    st.markdown('<h3 style="margin-bottom:0.5rem;">📋 汇总统计</h3>', unsafe_allow_html=True)
+    st.markdown('<h3 style="margin-bottom:0.5rem;">汇总统计</h3>', unsafe_allow_html=True)
     total_demo = sum(class_dist.values())
     avg_conf = demo.confidence_samples["confidence"].mean()
     high_conf_count = int((demo.confidence_samples["confidence"] > 0.8).sum())

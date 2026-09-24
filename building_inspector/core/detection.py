@@ -69,12 +69,70 @@ def _color_for_class_name(name: str) -> tuple[int, int, int]:
     idx = sum(ord(ch) for ch in name) % len(_COLOR_PALETTE)
     return _COLOR_PALETTE[idx]
 _CLASS_NAME_TRANSLATION: dict[str, str] = {
+    # 现有模型
     "hollow": "空鼓",
     "crack": "裂缝",
+    # MBDD2025（建筑立面 5 类）
+    "leakage": "渗漏",
+    "leak": "渗漏",
+    "abscission": "脱落",
+    "peeling": "脱落",
+    "corrosion": "锈蚀",
+    "bulge": "鼓胀",
+    "bulging": "鼓胀",
+    # CODEBRIM（混凝土桥梁 6 类）
+    "spalling": "剥落",
+    "spallation": "剥落",
+    "efflorescence": "泛碱",
+    "exposed reinforcement": "钢筋外露",
+    "rust stain": "锈迹",
+    "delamination": "层离",
+    "exposed bars": "钢筋裸露",
+    "exposed reinforcement bar": "钢筋裸露",
+    "corrosion stain": "锈蚀污斑",
+    "stain": "污渍",
+    # BFDD（RGB+红外 5 类）
+    "stains": "污渍",
+    "erosion": "侵蚀",
+    "hollow areas": "空鼓",
+    "hollow area": "空鼓",
+    # 背景 / 其他
+    "background": "背景",
+    "non defective background": "背景",
+    "non-defective background": "背景",
 }
 
+
+def _normalize_class_key(name: str) -> str:
+    """将类别名归一化为小写、去空格/下划线/连字符的稳定键，便于跨数据集匹配。"""
+    key = str(name).strip().lower()
+    for ch in ("_", "-"):
+        key = key.replace(ch, " ")
+    return " ".join(key.split())
+
+
 def _translate_class_name(name: str) -> str:
-    return _CLASS_NAME_TRANSLATION.get(name, name)
+    return _CLASS_NAME_TRANSLATION.get(_normalize_class_key(name), name)
+
+
+def get_model_chinese_class_names(model: object) -> list[str]:
+    """返回模型的中文类别名列表（去重、按类别 ID 升序）。
+
+    供「检测类别多选」等 UI 使用。类别名会经过中文翻译映射，
+    与 run_inference 返回的 Detection.class_name 保持一致。
+    """
+    if model is None:
+        return []
+
+    class_id_to_name = _resolve_class_id_to_name(model)
+    seen: set[str] = set()
+    result: list[str] = []
+    for cid in sorted(class_id_to_name):
+        cn = _translate_class_name(class_id_to_name[cid])
+        if cn not in seen:
+            seen.add(cn)
+            result.append(cn)
+    return result
 
 # ── 中文字体加载（模块级缓存，避免重复文件 I/O）──
 _CJK_FONT: ImageFont.ImageFont | ImageFont.FreeTypeFont | None = None

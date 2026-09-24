@@ -7,7 +7,7 @@
   2. 巡检设置    — 飞行参数 + 相机参数 + 隐私区域(禁飞区)
   3. 路线生成    — 路径规划(当前模拟占位) + 点位表格 + 3D可视化
   4. 数据导出    — JSON / CSV 导出路线数据
-  5. 采集与检测  — 上传巡检照片 + AI 检测
+  5. 采集与检测  — 上传巡检照片 + 检测
   6. 报告生成    — 综合巡检报告 + 下载 PDF/HTML
 """
 
@@ -41,7 +41,12 @@ from building_inspector.services.analytics import (
 )
 from building_inspector.services.project_repository import ProjectRepository
 from building_inspector.services.report_generator import get_report_builder
-from building_inspector.ui.components import page_header, render_metric_cards, empty_state
+from building_inspector.ui.components import (
+    page_header,
+    render_detection_class_filter,
+    render_metric_cards,
+    empty_state,
+)
 
 # ═══════════════════════════════════════════════════════════════════════════════════
 # 常量定义
@@ -341,7 +346,7 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
     <div id="toolbar">
         <button id="btn-wireframe">▦ 线框</button>
         <button id="btn-reset">⟳ 重置</button>
-        <button id="btn-top">⬆ 俯视</button>
+        <button id="btn-top">俯视</button>
         <button id="btn-front">⊡ 正视</button>
     </div>
     <div id="info-panel">
@@ -354,7 +359,7 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
         <div class="legend-item"><div class="legend-dot" style="background:#22c55e;"></div>路线</div>
     </div>
     <div id="hint-bar">
-        🖱 左键旋转 &nbsp;|&nbsp; 滚轮缩放 &nbsp;|&nbsp; 右键平移 &nbsp;|&nbsp; W 线框 R 重置
+        左键旋转 &nbsp;|&nbsp; 滚轮缩放 &nbsp;|&nbsp; 右键平移 &nbsp;|&nbsp; W 线框 R 重置
     </div>
 
     <script>window.__MODEL_DATA__ = {model_json_safe};</script>
@@ -612,7 +617,7 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
 
         if (route.length === 0) return;
 
-        // 🌟 新增：动态计算放大倍数。根据大楼尺寸，自适应放大点位！
+        // 新增：动态计算放大倍数。根据大楼尺寸，自适应放大点位！
         let scaleMult = 1.0;
         const box = new THREE.Box3().setFromObject(modelGroup);
         if (!box.isEmpty()) {{
@@ -776,7 +781,7 @@ def _build_workflow_viewer_html(model_data: dict, route: list[dict] | None = Non
 
 def _render_step1_import_model() -> None:
     """Step 1: Import 3D building model."""
-    st.markdown("### 📦 导入建筑模型")
+    st.markdown("### 导入建筑模型")
     st.markdown("选择预设建筑模型或上传您的 3D 模型文件（GLB / GLTF / OBJ / STL）")
 
     up_col, info_col = st.columns([1.5, 2])
@@ -836,27 +841,27 @@ def _render_step1_import_model() -> None:
         if md["type"] == "preset":
             key = md.get("preset", "building_a")
             pi = _PRESET_INFO.get(key, {"name": key, "desc": ""})
-            st.info(f"📦 当前模型: **{pi['name']}** — {pi['desc']}")
+            st.info(f"当前模型: **{pi['name']}** — {pi['desc']}")
         else:
             size_kb = md.get("size", 0) / 1024
             size_str = f"{size_kb:.1f} KB" if size_kb < 1024 else f"{size_kb / 1024:.1f} MB"
             st.info(
-                f"📦 当前模型: **{md.get('filename', 'unknown')}**"
+                f"当前模型: **{md.get('filename', 'unknown')}**"
                 f" · {md.get('format', '?').upper()} · {size_str}"
             )
 
     st.markdown("---")
-    st.markdown("#### 🖥️ 模型预览")
+    st.markdown("#### 模型预览")
     html_content = _build_workflow_viewer_html(st.session_state["_wf_model_data"])
     st.components.v1.html(html_content, height=520, scrolling=False)
 
 
 def _render_step2_inspection_settings() -> None:
     """Step 2: Configure inspection flight, camera, and no-fly zones."""
-    st.markdown("### ⚙️ 巡检设置")
+    st.markdown("### 巡检设置")
     st.markdown("配置飞行参数、相机参数和隐私区域（禁飞区）")
 
-    tab1, tab2, tab3 = st.tabs(["🚁 飞行参数", "📷 相机参数", "🚫 隐私区域"])
+    tab1, tab2, tab3 = st.tabs(["飞行参数", "相机参数", "隐私区域"])
 
     with tab1:
         st.markdown("#### 飞行参数配置")
@@ -886,7 +891,7 @@ def _render_step2_inspection_settings() -> None:
         # Summary card
         total_photos = num_points * photos_per_point
         st.info(
-            f"📊 **飞行摘要**: {num_points} 个巡检点 × {photos_per_point} 张/点 "
+            f"**飞行摘要**: {num_points} 个巡检点 × {photos_per_point} 张/点 "
             f"= **{total_photos}** 张照片 | 飞行速度 **{flight_speed}** m/s"
         )
 
@@ -932,16 +937,16 @@ def _render_step2_inspection_settings() -> None:
                     )
                     st.markdown(
                         f"**{nfz['name']}** &nbsp; `{coords_str}` &nbsp; "
-                        f"🔴 禁区半径: {nfz.get('radius', 2.0)}m"
+                        f"禁区半径: {nfz.get('radius', 2.0)}m"
                     )
-                    if st.button("🗑 删除", key=f"del_nfz_{idx}"):
+                    if st.button("删除", key=f"del_nfz_{idx}"):
                         st.session_state["_wf_no_fly_zones"].pop(idx)
                         st.rerun()
         else:
             st.caption("暂无禁飞区 — 使用下方表单添加")
 
         # Add new no-fly zone
-        with st.expander("➕ 添加禁飞区", expanded=len(nfz_list) == 0):
+        with st.expander("添加禁飞区", expanded=len(nfz_list) == 0):
             nfz_name = st.text_input("区域名称", placeholder="如: 住宅隐私区A", key="nfz_name")
             nc1, nc2, nc3, nc4 = st.columns(4)
             with nc1:
@@ -953,7 +958,7 @@ def _render_step2_inspection_settings() -> None:
             with nc4:
                 nfz_radius = st.number_input("禁区半径 (m)", value=2.0, step=0.5, min_value=0.5, key="nfz_radius")
 
-            if st.button("✅ 确认添加禁飞区", key="add_nfz"):
+            if st.button("确认添加禁飞区", key="add_nfz"):
                 if nfz_name.strip():
                     st.session_state["_wf_no_fly_zones"].append({
                         "name": nfz_name.strip(),
@@ -967,7 +972,7 @@ def _render_step2_inspection_settings() -> None:
 
 def _render_step3_route_generation() -> None:
     """Step 3: Generate and visualize inspection route."""
-    st.markdown("### 🗺️ 路线生成")
+    st.markdown("### 路线生成")
     st.markdown("基于巡检参数生成飞行路线，并在 3D 模型上可视化")
 
     # ======== 这是新增的：让用户选算法 ========
@@ -978,9 +983,9 @@ def _render_step3_route_generation() -> None:
     )
     # =======================================
 
-    if not st.button("🔄 生成/重新生成路线", type="primary", use_container_width=True):
+    if not st.button("生成/重新生成路线", type="primary", use_container_width=True):
         if not st.session_state["_wf_route_generated"]:
-            st.info("👆 点击上方按钮生成巡检路线")
+            st.info("点击上方按钮生成巡检路线")
             return
         # 路线已存在，继续执行下方可视化逻辑（用户可能是从其他步骤返回）
 
@@ -1054,19 +1059,19 @@ def _render_step3_route_generation() -> None:
     total_photos = sum(wp["photos"] for wp in route)
     sc1, sc2, sc3, sc4 = st.columns(4)
     with sc1:
-        st.metric("📍 巡检点", len(route))
+        st.metric("巡检点", len(route))
     with sc2:
-        st.metric("📸 总照片数", total_photos)
+        st.metric("总照片数", total_photos)
     with sc3:
-        st.metric("⏱ 预估总时间", f"{total_time:.0f}s ({total_time / 60:.1f}min)")
+        st.metric("预估总时间", f"{total_time:.0f}s ({total_time / 60:.1f}min)")
     with sc4:
         avg_dist = sum(wp["distance"] for wp in route) / len(route)
-        st.metric("📏 平均距离", f"{avg_dist:.1f}m")
+        st.metric("平均距离", f"{avg_dist:.1f}m")
 
     st.markdown("---")
 
     # ── 3D Visualization ──
-    st.markdown("#### 🖥️ 3D 路线可视化")
+    st.markdown("#### 3D 路线可视化")
     html_content = _build_workflow_viewer_html(
         st.session_state["_wf_model_data"], route
     )
@@ -1075,7 +1080,7 @@ def _render_step3_route_generation() -> None:
     st.markdown("---")
 
     # ── Waypoint Table ──
-    st.markdown("#### 📋 巡检点位详情")
+    st.markdown("#### 巡检点位详情")
     df = pd.DataFrame(route)
     display_cols = {
         "index": "编号", "x": "X (m)", "y": "Y (m)", "z": "Z (m)",
@@ -1089,7 +1094,7 @@ def _render_step3_route_generation() -> None:
 
 def _render_step4_data_export() -> None:
     """Step 4: Export route data as JSON and CSV."""
-    st.markdown("### 📥 数据导出")
+    st.markdown("### 数据导出")
     st.markdown("将巡检路线导出为标准格式，用于无人机飞控系统导入")
 
     route = st.session_state["_wf_route"]
@@ -1098,7 +1103,7 @@ def _render_step4_data_export() -> None:
         return
 
     # ── Data Preview ──
-    st.markdown("#### 📋 数据预览")
+    st.markdown("#### 数据预览")
     df = pd.DataFrame(route)
     st.dataframe(df, use_container_width=True, hide_index=True)
 
@@ -1108,7 +1113,7 @@ def _render_step4_data_export() -> None:
     col1, col2 = st.columns(2)
 
     with col1:
-        st.markdown("#### 🔽 导出 JSON")
+        st.markdown("#### 导出 JSON")
         st.caption("标准 GeoJSON 格式，包含所有巡检点坐标和元数据")
 
         # Build export JSON
@@ -1145,18 +1150,18 @@ def _render_step4_data_export() -> None:
         json_str = json.dumps(export_data, ensure_ascii=False, indent=2)
 
         st.download_button(
-            label="⬇ 下载 JSON 路线文件",
+            label="下载 JSON 路线文件",
             data=json_str,
             file_name=f"inspection_route_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
             mime="application/json",
             use_container_width=True,
         )
 
-        with st.expander("🔍 JSON 预览"):
+        with st.expander("JSON 预览"):
             st.code(json_str[:3000] + ("\n..." if len(json_str) > 3000 else ""), language="json")
 
     with col2:
-        st.markdown("#### 🔽 导出 CSV")
+        st.markdown("#### 导出 CSV")
         st.caption("表格格式，可直接导入 Excel、QGC 或 Mission Planner")
 
         csv_buffer = io.StringIO()
@@ -1170,20 +1175,20 @@ def _render_step4_data_export() -> None:
         csv_str = csv_buffer.getvalue()
 
         st.download_button(
-            label="⬇ 下载 CSV 路线文件",
+            label="下载 CSV 路线文件",
             data=csv_str,
             file_name=f"inspection_route_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
             mime="text/csv",
             use_container_width=True,
         )
 
-        with st.expander("🔍 CSV 预览"):
+        with st.expander("CSV 预览"):
             st.code(csv_str[:2000] + ("\n..." if len(csv_str) > 2000 else ""), language="csv")
 
     # ── Summary + "Ready to proceed" hint ──
     st.markdown("---")
     st.success(
-        f"✅ 路线数据就绪: **{len(route)}** 个巡检点 | "
+        f"路线数据就绪: **{len(route)}** 个巡检点 | "
         f"预估飞行时间 **{route[-1]['cumulative_time_s']:.0f}s** | "
         f"计划拍摄 **{sum(wp['photos'] for wp in route)}** 张照片\n\n"
         "导出数据后，点击「下一步」进入采集与检测阶段。"
@@ -1192,23 +1197,23 @@ def _render_step4_data_export() -> None:
 
 def _render_step5_collection_detection(config: AppConfig, model: object, model_loaded: bool) -> None:
     """Step 5: Upload/collect inspection photos and run AI detection."""
-    st.markdown("### 📷 采集与检测")
+    st.markdown("### 采集与检测")
     st.markdown("上传巡检照片（模拟无人机采集），运行 AI 损伤检测")
 
     if not model_loaded:
-        st.warning("⚠️ AI 模型未加载。请将模型权重文件放到 `models/best.pt`。")
+        st.warning("模型未加载。请将模型权重文件放到 `models/best.pt`。")
 
     # ── Source selection ──
     source_mode = st.radio(
         "图片来源",
-        ["📤 上传巡检照片", "🖼 使用演示图片"],
+        ["上传巡检照片", "使用演示图片"],
         horizontal=True,
         help="上传照片模拟采集流程，或使用内置演示图片快速体验",
     )
 
     files: list[Any] = []
 
-    if source_mode == "📤 上传巡检照片":
+    if source_mode == "上传巡检照片":
         uploaded = st.file_uploader(
             "拖拽或选择巡检照片",
             type=["jpg", "jpeg", "png"],
@@ -1220,8 +1225,8 @@ def _render_step5_collection_detection(config: AppConfig, model: object, model_l
             files = list(uploaded)
     else:
         # Use demo images from the demo data provider
-        st.info("📦 使用内置演示图片集（模拟 8 个巡检点采集的样本数据）")
-        if st.button("🔄 加载演示图片", key="wf_load_demo"):
+        st.info("使用内置演示图片集（模拟 8 个巡检点采集的样本数据）")
+        if st.button("加载演示图片", key="wf_load_demo"):
             # Generate 8 synthetic demo images (640x480, with random noise
             # to simulate real inspection photos)
             demo_images = []
@@ -1232,21 +1237,24 @@ def _render_step5_collection_detection(config: AppConfig, model: object, model_l
             st.rerun()
 
     if not files and not st.session_state["_wf_inspection_images"]:
-        st.caption("👆 请上传照片或加载演示图片开始检测")
+        st.caption("请上传照片或加载演示图片开始检测")
         return
 
     # ── Detection settings ──
-    with st.expander("⚙️ 检测参数", expanded=False):
+    with st.expander("检测参数", expanded=False):
         sc1, sc2 = st.columns(2)
         with sc1:
             wf_confidence = st.slider("置信度阈值", 0.1, 0.99, float(config.confidence), 0.05, key="wf_det_conf")
         with sc2:
             wf_iou = st.slider("IOU 阈值", 0.1, 0.9, float(config.iou), 0.05, key="wf_det_iou")
 
+    # ── 检测类别多选（多类检测：只保留勾选的类别）──
+    selected_classes = render_detection_class_filter(model)
+
     # ── Run detection ──
-    if files and not st.button("🚀 开始 AI 检测", type="primary", use_container_width=True, key="wf_run_det"):
+    if files and not st.button("开始 检测", type="primary", use_container_width=True, key="wf_run_det"):
         # Show file preview count
-        st.info(f"📦 {len(files)} 张图片已就绪 · 点击按钮开始检测")
+        st.info(f"{len(files)} 张图片已就绪 · 点击按钮开始检测")
         return
 
     # Process images
@@ -1265,7 +1273,7 @@ def _render_step5_collection_detection(config: AppConfig, model: object, model_l
             fname = f.name if hasattr(f, 'name') else str(f)
 
             status_placeholder.markdown(
-                f"🔄 正在处理 **{i + 1}/{total_items}**: {fname}"
+                f"正在处理 **{i + 1}/{total_items}**: {fname}"
             )
 
             try:
@@ -1284,6 +1292,8 @@ def _render_step5_collection_detection(config: AppConfig, model: object, model_l
 
                 img, _ = resize_if_needed(img)
                 detections = run_inference(model, img, confidence=wf_confidence, iou=wf_iou)
+                if selected_classes is not None:
+                    detections = [d for d in detections if d.class_name in selected_classes]
                 annotated = annotate_image(img, detections)
 
                 all_detections.extend(detections)
@@ -1299,7 +1309,7 @@ def _render_step5_collection_detection(config: AppConfig, model: object, model_l
 
             bar.progress(progress_pct)
 
-        status_placeholder.success(f"✅ 检测完成: {total_items} 张图片，{len(all_detections)} 处损伤")
+        status_placeholder.success(f"检测完成: {total_items} 张图片，{len(all_detections)} 处损伤")
         bar.empty()
 
         # Save results to session
@@ -1309,14 +1319,14 @@ def _render_step5_collection_detection(config: AppConfig, model: object, model_l
 
         # ── Results ──
         st.markdown("---")
-        st.markdown("#### 📊 检测结果")
+        st.markdown("#### 检测结果")
         counts = compute_class_counts(all_detections)
         render_metric_cards(counts, len(all_detections))
 
         # ── Confidence stats ──
         if all_detections:
             conf_stats = compute_confidence_stats(all_detections)
-            st.markdown("#### 📈 置信度统计")
+            st.markdown("#### 置信度统计")
             c1, c2, c3, c4 = st.columns(4)
             with c1:
                 st.metric("最高", f"{conf_stats['max']:.2%}")
@@ -1329,7 +1339,7 @@ def _render_step5_collection_detection(config: AppConfig, model: object, model_l
 
         # ── Annotation gallery ──
         if all_annotated:
-            with st.expander(f"🖼 检测标注图（{len(all_annotated)} 张）", expanded=True):
+            with st.expander(f"检测标注图（{len(all_annotated)} 张）", expanded=True):
                 thumbs = all_annotated[:12]
                 rows = [thumbs[i:i + 3] for i in range(0, len(thumbs), 3)]
                 for row in rows:
@@ -1344,7 +1354,7 @@ def _render_step6_report_generation(
     config: AppConfig, project: Project, repo: ProjectRepository
 ) -> None:
     """Step 6: Generate comprehensive inspection report (persisted under project reports dir)."""
-    st.markdown("### 📊 报告生成")
+    st.markdown("### 报告生成")
     st.markdown("综合巡检报告：路线信息 + 检测结果 + 可选 LLM 增强分析")
 
     route = st.session_state["_wf_route"]
@@ -1356,24 +1366,24 @@ def _render_step6_report_generation(
         return
 
     # ── Report Summary ──
-    st.markdown("#### 📋 报告摘要")
+    st.markdown("#### 报告摘要")
     counts = compute_class_counts(all_detections)
 
     sc1, sc2, sc3, sc4 = st.columns(4)
     with sc1:
-        st.metric("📍 巡检点", len(route) if route else 0)
+        st.metric("巡检点", len(route) if route else 0)
     with sc2:
-        st.metric("📸 已检测图片", st.session_state.get("_wf_all_metadata", []) and len(st.session_state["_wf_all_metadata"]) or 0)
+        st.metric("已检测图片", st.session_state.get("_wf_all_metadata", []) and len(st.session_state["_wf_all_metadata"]) or 0)
     with sc3:
-        st.metric("⚠️ 检测损伤", len(all_detections))
+        st.metric("检测损伤", len(all_detections))
     with sc4:
         severity = "严重" if len(all_detections) > 20 else ("一般" if len(all_detections) > 5 else "良好")
-        st.metric("🏥 评级", severity)
+        st.metric("评级", severity)
 
     st.markdown("---")
 
     # ── LLM Enhanced Analysis ──
-    st.markdown("#### 🤖 LLM 增强分析")
+    st.markdown("#### LLM 增强分析")
     use_llm = st.checkbox(
         "启用 LLM 智能分析", value=False,
         help="调用大语言模型对检测结果进行智能解读和维修建议（需要配置 API Key）"
@@ -1383,13 +1393,13 @@ def _render_step6_report_generation(
         provider = config.llm.provider if config.llm.resolved_key else "未配置"
         if not config.llm.resolved_key:
             st.warning(
-                f"⚠️ LLM 未配置 API Key（当前提供商: {provider}）。"
+                f"LLM 未配置 API Key（当前提供商: {provider}）。"
                 "请在设置页面配置 API Key，或设置环境变量 `BI_LLM_API_KEY`。"
             )
         else:
-            st.info(f"🔗 当前 LLM 提供商: **{provider}** · 模型: **{config.llm.model_name}**")
+            st.info(f"当前 LLM 提供商: **{provider}** · 模型: **{config.llm.model_name}**")
 
-            if st.button("🧠 生成 AI 分析", key="wf_llm_analyze"):
+            if st.button("生成 分析", key="wf_llm_analyze"):
                 with st.spinner("LLM 分析中..."):
                     # Build analysis prompt from detection data
                     class_summary = "\n".join(
@@ -1432,9 +1442,9 @@ def _render_step6_report_generation(
 
                     mock_analysis += (
                         f"\n### 维修优先级建议\n"
-                        f"1. 🔴 紧急（48h内）: 结构裂缝宽度 >2mm 的点位\n"
-                        f"2. 🟡 重要（1周内）: 大面积脱皮（>0.5m²）点位\n"
-                        f"3. 🟢 常规（1月内）: 微小裂缝和零星脱皮\n\n"
+                        f"1. 紧急（48h内）: 结构裂缝宽度 >2mm 的点位\n"
+                        f"2. 重要（1周内）: 大面积脱皮（>0.5m²）点位\n"
+                        f"3. 常规（1月内）: 微小裂缝和零星脱皮\n\n"
                         f"*本分析由 AI 自动生成，仅供参考。最终决策请结合人工复检结果。*"
                     )
 
@@ -1447,11 +1457,11 @@ def _render_step6_report_generation(
     st.markdown("---")
 
     # ── Report Generation ──
-    st.markdown("#### 📄 生成报告")
+    st.markdown("#### 生成报告")
 
     report_format = st.radio("报告格式", ["PDF", "HTML"], horizontal=True)
 
-    if st.button("📄 生成巡检报告", type="primary", use_container_width=True, key="wf_gen_report"):
+    if st.button("生成巡检报告", type="primary", use_container_width=True, key="wf_gen_report"):
         with st.spinner("正在生成巡检报告..."):
             # Generate PDF using existing report builder (输出到当前项目报告目录)
             builder = get_report_builder(repo.reports_dir(project.id))
@@ -1474,14 +1484,14 @@ def _render_step6_report_generation(
     # HTML report buttons (persisted outside the button block)
     if st.session_state.get("_wf_html_report"):
         st.download_button(
-            "⬇ 下载 HTML 报告",
+            "下载 HTML 报告",
             st.session_state["_wf_html_report"],
             f"inspection_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html",
             "text/html",
             use_container_width=True,
             key="wf_dl_html",
         )
-        with st.expander("🔍 HTML 报告预览"):
+        with st.expander("HTML 报告预览"):
             st.components.v1.html(st.session_state["_wf_html_report"], height=500, scrolling=True)
 
     # Download buttons
@@ -1489,7 +1499,7 @@ def _render_step6_report_generation(
         rpt_path = st.session_state["_wf_report_path"]
         with open(rpt_path, "rb") as f:
             st.download_button(
-                "⬇ 下载 PDF 巡检报告",
+                "下载 PDF 巡检报告",
                 f.read(),
                 Path(rpt_path).name,
                 "application/pdf",
@@ -1498,8 +1508,8 @@ def _render_step6_report_generation(
 
     st.markdown("---")
     st.success(
-        "✅ 巡检工作流完成！\n\n"
-        "您已完成全部 6 个步骤：模型导入 → 巡检设置 → 路线生成 → 数据导出 → 采集检测 → 报告生成。"
+        "巡检工作流完成！\n\n"
+        "您已完成全部 6 个步骤：模型导入 巡检设置 路线生成 数据导出 采集检测 报告生成。"
     )
 
 
@@ -1545,23 +1555,23 @@ def _generate_html_report(counts: dict[str, int], route: list[dict], return_html
 </style>
 </head>
 <body>
-<h1>🏗️ 建筑结构巡检报告</h1>
+<h1>建筑结构巡检报告</h1>
 <p class="meta">生成时间: {now_str} &nbsp;|&nbsp; Building Inspector Pro v5.0</p>
 
-<h2>📋 巡检概览</h2>
+<h2>巡检概览</h2>
 <div class="stat-row">
     <div class="stat"><div class="stat-value">{total_points}</div><div class="stat-label">巡检点</div></div>
     <div class="stat"><div class="stat-value">{total_detections}</div><div class="stat-label">检测损伤</div></div>
     <div class="stat"><div class="stat-value"><span class="badge {'badge-red' if severity == '严重' else ('badge-yellow' if severity == '一般' else 'badge-green')}">{severity}</span></div><div class="stat-label">综合评级</div></div>
 </div>
 
-<h2>🔍 损伤分布</h2>
+<h2>损伤分布</h2>
 <table>
 <tr><th>损伤类型</th><th>数量</th><th>占比</th></tr>
 {''.join(f'<tr><td>{cls}</td><td>{cnt}</td><td>{cnt / total_detections * 100:.1f}%</td></tr>' for cls, cnt in counts.items() if cnt > 0) if total_detections > 0 else '<tr><td colspan="3">无损伤检测</td></tr>'}
 </table>
 
-<h2>🗺️ 巡检路线摘要</h2>
+<h2>巡检路线摘要</h2>
 <p>总巡检点: {total_points} 个 | 预估飞行时间: {route[-1]["cumulative_time_s"]:.0f}s 若已生成路线</p>
 
 <footer>Powered by Building Inspector Pro · AI-Driven Inspection System</footer>
@@ -1572,14 +1582,14 @@ def _generate_html_report(counts: dict[str, int], route: list[dict], return_html
         return html_report
 
     st.download_button(
-        "⬇ 下载 HTML 报告",
+        "下载 HTML 报告",
         html_report,
         f"inspection_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html",
         "text/html",
         use_container_width=True,
     )
 
-    with st.expander("🔍 HTML 报告预览"):
+    with st.expander("HTML 报告预览"):
         st.components.v1.html(html_report, height=500, scrolling=True)
     return None
 
@@ -1640,13 +1650,13 @@ def _render_navigation_buttons(position: str = "top") -> None:
 
     with cn1:
         if current_step > 0:
-            if st.button("⬅ 上一步", use_container_width=True, key=key_prev):
+            if st.button("上一步", use_container_width=True, key=key_prev):
                 st.session_state["_wf_step"] = max(0, current_step - 1)
                 st.rerun()
 
     with cn3:
         if current_step < total_steps - 1:
-            if st.button("下一步 ➡", type="primary", use_container_width=True, key=key_next):
+            if st.button("下一步", type="primary", use_container_width=True, key=key_next):
                 # 步骤跳转前的数据校验
                 valid = True
                 if current_step == 0:
@@ -1700,6 +1710,7 @@ def render_inspection_workflow(
 
     location = project.location or "未设置巡检位置"
     page_header("🔄", "巡检工作流", f"{project.name} · {location} — 从模型导入到报告生成的6步向导")
+
 
     _render_progress_bar()
     _render_navigation_buttons("top")
