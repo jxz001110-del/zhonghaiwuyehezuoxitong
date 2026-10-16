@@ -80,9 +80,16 @@ _CLASS_NAME_TRANSLATION: dict[str, str] = {
     "corrosion": "锈蚀",
     "bulge": "鼓胀",
     "bulging": "鼓胀",
+    # 可见光外立面模型（7 类）
+    "exposed rebar": "露筋",
+    "corner damage": "缺棱断角",
+    "rebar corrosion": "露筋锈蚀",
+    "fracture": "断裂",
+    "honeycombing": "蜂窝麻面",
     # CODEBRIM（混凝土桥梁 6 类）
-    "spalling": "剥落",
-    "spallation": "剥落",
+    # 注：「剥落」与「脱落」语义重复，统一用「脱落」
+    "spalling": "脱落",
+    "spallation": "脱落",
     "efflorescence": "泛碱",
     "exposed reinforcement": "钢筋外露",
     "rust stain": "锈迹",
@@ -187,22 +194,35 @@ def run_inference(
         return []
 
     detections: list[Detection] = []
-    boxes = results[0].boxes
+    result = results[0]
+    boxes = result.boxes
     if boxes is None:
         return detections
 
     class_id_to_name = _resolve_class_id_to_name(model)
 
-    for box in boxes:
+    # 分割模型额外输出实例掩膜（与 boxes 一一对应）；纯检测模型该属性为 None
+    masks = getattr(result, "masks", None)
+    polygons = masks.xy if masks is not None else None
+
+    for index, box in enumerate(boxes):
         class_id = int(box.cls.item())
         class_name = class_id_to_name.get(class_id, str(class_id))
         class_name = _translate_class_name(class_name)
+
+        mask: tuple[tuple[float, float], ...] | None = None
+        if polygons is not None and index < len(polygons):
+            poly = polygons[index]
+            if poly is not None and len(poly) >= 3:
+                mask = tuple((float(px), float(py)) for px, py in poly)
+
         detections.append(
             Detection(
                 class_name=class_name,
                 class_id=class_id,
                 confidence=float(box.conf.item()),
                 bbox=tuple(int(v) for v in box.xyxy[0]),
+                mask=mask,
             )
         )
 
@@ -220,10 +240,11 @@ def annotate_image(
 
     绘制步骤:
       1. 将 BGR → RGB，转为 PIL Image
-      2. 对每条检测结果:
-         a. 绘制矩形边界框（按类别取色）
+      2. 若结果带实例掩膜，先在半透明图层上按类别色填充掩膜并描边，再合成回原图
+      3. 对每条检测结果:
+         a. 有掩膜时不再叠加矩形框（避免视觉干扰）；无掩膜时绘制矩形边界框
          b. 在框上方绘制填充标签（"类别名 置信度"）
-      3. 转回 BGR 返回
+      4. 转回 BGR 返回
 
     Args:
         image: 输入 BGR 图片（不会被修改）
@@ -240,6 +261,20 @@ def annotate_image(
     output = image.copy()
     rgb = cv2.cvtColor(output, cv2.COLOR_BGR2RGB)
     pil_img = Image.fromarray(rgb)
+
+    # ── 实例分割掩膜：先画在半透明图层上，再整体合成回原图 ──
+    if any(det.mask for det in detections):
+        overlay = Image.new("RGBA", pil_img.size, (0, 0, 0, 0))
+        overlay_draw = ImageDraw.Draw(overlay)
+        for det in detections:
+            if not det.mask:
+                continue
+            b, g, r = _color_for_class_name(det.class_name)
+            points = [(float(x), float(y)) for x, y in det.mask]
+            overlay_draw.polygon(points, fill=(r, g, b, 90))
+            overlay_draw.line(points + [points[0]], fill=(r, g, b, 255), width=thickness)
+        pil_img = Image.alpha_composite(pil_img.convert("RGBA"), overlay).convert("RGB")
+
     draw = ImageDraw.Draw(pil_img)
     font = _get_cjk_font()
 
@@ -249,8 +284,9 @@ def annotate_image(
         # PIL 使用 RGB 颜色空间，需要转换
         color_rgb = (color_bgr[2], color_bgr[1], color_bgr[0])
 
-        # 边界框
-        draw.rectangle([(x1, y1), (x2, y2)], outline=color_rgb, width=thickness)
+        # 有掩膜时以轮廓表示，无掩膜（纯检测模型）时回退为矩形框
+        if not det.mask:
+            draw.rectangle([(x1, y1), (x2, y2)], outline=color_rgb, width=thickness)
 
         # 标签: "类别名 0.95"
         label = f"{det.class_name} {det.confidence:.2f}"

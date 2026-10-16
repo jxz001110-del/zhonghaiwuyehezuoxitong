@@ -65,24 +65,35 @@ class FontManager:
         return None
 
     def register(self, pdf: FPDF) -> bool:
-        """Register the found font with an FPDF instance.
+        """Register a CJK font with an FPDF instance.
+
+        字体注册是「每个 FPDF 实例」独立的，而 FontManager 在进程内被共享
+        （见 get_report_builder）。因此每次都必须在传入的 pdf 上重新 add_font，
+        不能因为之前注册过就跳过——否则第二次生成报告时 pdf 上没有 CN 字体，
+        执行 set_font("CN", ...) 会抛 FPDFException: Undefined font。
 
         Args:
             pdf: FPDF instance to register the font with.
 
         Returns:
-            True if a CJK font was successfully registered.
+            True if a CJK font was successfully registered on this instance.
         """
-        if not self._loaded:
-            path = self.find_font()
-            if path:
-                try:
-                    pdf.add_font("CN", "", path, uni=True)
-                    pdf.add_font("CN", "B", path, uni=True)
-                    self._loaded = True
-                except Exception:
-                    logger.exception("Failed to register font from %s.", path)
-        return self._loaded
+        for path in CJK_FONT_CANDIDATES:
+            if not os.path.exists(path):
+                continue
+            try:
+                pdf.add_font("CN", "", path)
+                pdf.add_font("CN", "B", path)
+            except Exception:
+                logger.warning("Font %s unusable, trying next candidate.", path)
+                continue
+            self._font_path = path
+            self._loaded = True
+            logger.info("Registered CJK font: %s", path)
+            return True
+        logger.warning("No usable CJK font found. PDF reports will lack Chinese character support.")
+        self._loaded = False
+        return False
 
     @property
     def available(self) -> bool:
@@ -187,11 +198,14 @@ class ReportBuilder:
         pdf.set_font(font_name, "", 11)
         pdf.set_text_color(60, 60, 60)
 
-        labels = {"裂缝": "裂缝", "脱皮": "脱皮", "醉酒行人": "醉酒行人", "入侵人员": "入侵人员"}
-        for key, label in labels.items():
-            cnt = counts.get(key, 0)
+        # 统计项按本次实际检出的类别动态生成，避免写死旧类别导致漏统计
+        if counts:
+            items = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        else:
+            items = [("本次未检出缺陷", 0)]
+        for key, cnt in items:
             pct = f"{cnt / total * 100:.1f}%" if total else "0%"
-            pdf.cell(0, 8, f"  {label}: {cnt} 处 ({pct})", align="L")
+            pdf.cell(0, 8, f"  {key}: {cnt} 处 ({pct})", align="L")
             pdf.ln(7)
 
         pdf.ln(6)

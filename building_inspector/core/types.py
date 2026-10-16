@@ -46,12 +46,15 @@ class Detection:
         class_id: Integer class ID.
         confidence: Confidence score in [0, 1].
         bbox: Bounding box as (x1, y1, x2, y2) in pixel coordinates.
+        mask: Instance segmentation polygon as ((x, y), ...) in pixel
+            coordinates, or None when the model outputs boxes only.
     """
 
     class_name: str
     class_id: int
     confidence: float
     bbox: tuple[int, int, int, int]
+    mask: tuple[tuple[float, float], ...] | None = None
 
 
 @dataclass
