@@ -34,6 +34,13 @@ reports/
 # Runtime project data (project selector instances)
 projects/
 
+# 训练用数据集与训练产物（体积大，本地生成）
+data/
+runs/
+
+# 候选权重（验证通过前不提交）
+models/candidates/
+
 # Office documents (not part of source)
 *.docx
 *.doc

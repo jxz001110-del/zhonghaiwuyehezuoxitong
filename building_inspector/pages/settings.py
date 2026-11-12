@@ -251,10 +251,26 @@ def _render_system_section(config: AppConfig) -> tuple[str, str, float, str]:
     return output_dir, inspector, confidence, device
 
 
-def _render_model_files_section(config: AppConfig) -> str | None:
+def _activate_model(config: AppConfig, model_file: dict) -> None:
+    """立即启用指定模型：写入 config.yaml、更新运行时路径并重新加载。"""
+    relative_path = f"models/{model_file['name']}"
+    config.model_path = relative_path
+    st.session_state["_model_path"] = str(model_file["path"])
+    try:
+        config.write_yaml()
+    except Exception as exc:
+        st.error(f"写入 config.yaml 失败：{exc}")
+        return
+    # 清空缓存，让模型按新路径重新加载（同时刷新配置缓存）
+    st.cache_resource.clear()
+    st.rerun()
+
+
+def _render_model_files_section(config: AppConfig) -> None:
     """Render model file management section.
 
-    Returns the selected model path (relative), or ``None`` if unchanged.
+    当前使用中的模型以运行时实际加载的路径为准（session_state["_model_path"]），
+    不再读取 config.yaml，避免与「检测方式」自动绑定产生显示错位。
     """
     st.markdown("### 模型文件管理")
     st.caption("管理 YOLO 权重文件（.pt）。上传新模型或切换当前使用的模型。")
@@ -281,16 +297,17 @@ def _render_model_files_section(config: AppConfig) -> str | None:
     if not model_files:
         empty_state("📭", "models/ 目录下尚未存放 .pt 模型文件。请上传一个文件，或手动复制到 models/ 目录。")
         st.markdown("---")
-        return None
+        return
 
     st.markdown("#### 现有模型文件")
 
-    # Determine which file is currently selected
-    current_abs = str(config.model_abs_path.resolve())
-    selected = config.model_path
+    # 运行时实际加载的模型路径（「检测方式」未绑定模型时为空）
+    runtime_path = st.session_state.get("_model_path") or ""
 
     for mf in model_files:
-        is_current = os.path.abspath(str(mf["path"])) == os.path.abspath(current_abs)
+        is_current = bool(runtime_path) and (
+            os.path.abspath(str(mf["path"])) == os.path.abspath(runtime_path)
+        )
         col1, col2, col3 = st.columns([3, 2, 1])
 
         with col1:
@@ -310,18 +327,11 @@ def _render_model_files_section(config: AppConfig) -> str | None:
             )
 
         with col3:
-            if not is_current and st.button("启用", key=f"settings_use_model_{mf['name']}", use_container_width=True):
-                # Store selection to return
-                st.session_state["_settings_selected_model"] = mf["name"]
-                st.rerun()
-
-    # Handle model switch
-    new_selection = st.session_state.pop("_settings_selected_model", None)
-    if new_selection:
-        selected = f"models/{new_selection}"
+            if not is_current:
+                if st.button("启用", key=f"settings_use_model_{mf['name']}", use_container_width=True):
+                    _activate_model(config, mf)
 
     st.markdown("---")
-    return selected
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -394,7 +404,7 @@ def render_settings(
     # ═══════════════════════════════════════════════════════════════════════════
     # Section 3: Model File Management
     # ═══════════════════════════════════════════════════════════════════════════
-    selected_model = _render_model_files_section(config)
+    _render_model_files_section(config)
 
     # ═══════════════════════════════════════════════════════════════════════════
     # Detection-class overview (read-only)
@@ -430,9 +440,6 @@ def render_settings(
             config.report.inspector = inspector
             config.confidence = confidence
             config.device = device
-            # Apply model path
-            if selected_model:
-                config.model_path = selected_model
 
             try:
                 config.write_yaml()

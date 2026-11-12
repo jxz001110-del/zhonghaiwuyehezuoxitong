@@ -30,7 +30,11 @@ if str(_PROJECT_ROOT) not in sys.path:
 import streamlit as st
 
 # ── Application bootstrap ─────────────────────────────────────────────────────
-st.set_page_config(page_title="物业建筑巡检系统", layout="wide")
+st.set_page_config(
+    page_title="物业建筑巡检系统",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 from building_inspector.config.settings import AppConfig
 from building_inspector.core.model import load_model as _load_model
@@ -69,8 +73,8 @@ def _update_config_model_path(new_relative_path: str) -> None:
     # 匹配带引号和不带引号的 model_path 值——
     # 兼容手写 YAML（带引号）和 yaml.safe_dump 输出（不带引号）两种格式
     new_content = re.sub(
-        r'^(model_path:\s*"?)([^"\n]*?)("?\s*)$',
-        rf'\g<1>{new_relative_path}\g<3>',
+        r'^(model_path:\s*)("[^"\n]*"|\S+)(\s*(?:#.*)?)$',
+        rf'\g<1>"{new_relative_path}"\g<3>',
         content,
         count=1,
         flags=re.MULTILINE,
@@ -129,16 +133,20 @@ _mode_names = get_mode_names()
 if st.session_state.get("_detection_mode") not in _mode_names:
     st.session_state["_detection_mode"] = _mode_names[0]
 
-# 按当前检测方式解析其绑定的模型；未绑定的方式视为「无模型」
-_mode_model_rel = get_mode_model_path(st.session_state["_detection_mode"])
-_mode_model_path = str(_PROJECT_ROOT / _mode_model_rel) if _mode_model_rel else ""
+# 仅在「检测方式」发生切换时自动绑定其模型；
+# 在设置页手动启用的模型不会被下一次 rerun 覆盖回原值。
+_current_mode = st.session_state["_detection_mode"]
+if st.session_state.get("_bound_mode") != _current_mode:
+    st.session_state["_bound_mode"] = _current_mode
+    _mode_model_rel = get_mode_model_path(_current_mode)
+    _mode_model_path = str(_PROJECT_ROOT / _mode_model_rel) if _mode_model_rel else ""
 
-if _mode_model_path != st.session_state["_model_path"]:
-    st.session_state["_model_path"] = _mode_model_path
-    if _mode_model_rel:
-        _update_config_model_path(_mode_model_rel)
-    # 释放旧模型占用的显存/内存，避免多模型同时驻留
-    _get_model.clear()
+    if _mode_model_path != st.session_state["_model_path"]:
+        st.session_state["_model_path"] = _mode_model_path
+        if _mode_model_rel:
+            _update_config_model_path(_mode_model_rel)
+        # 释放旧模型占用的显存/内存，避免多模型同时驻留
+        _get_model.clear()
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 加载模型（以 model_path + device 为缓存键）

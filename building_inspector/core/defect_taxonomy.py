@@ -50,7 +50,8 @@ DETECTION_MODES: dict[str, dict] = {
 # 选择对应手段时，前端自动加载此模型（相对项目根目录的路径）。
 # None 表示该手段尚未配置模型，加载时视为「无模型」（demo / 提示待上传）。
 MODE_TO_MODEL: dict[str, str | None] = {
-    "可见光": "models/visible_light.pt",
+    # 可见光缺陷：7 类目标检测模型（task=detect，yolo11s_7class_detection_50ep_zh）
+    "可见光": "models/Object Detection.pt",
     "红外热像": None,
     "超声波": None,
 }
