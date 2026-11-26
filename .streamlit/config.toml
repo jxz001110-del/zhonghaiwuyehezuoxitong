@@ -8,4 +8,5 @@ font = "sans serif"
 
 [server]
 headless = true
-maxUploadSize = 10
+# 单文件上传上限（MB）。设为 2048（2 GB）等效于不作限制。
+maxUploadSize = 2048

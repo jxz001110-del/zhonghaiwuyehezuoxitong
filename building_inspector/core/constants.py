@@ -13,7 +13,7 @@ CLASS_DEFINITIONS 自动计算，避免数据不一致。
   阈值相关: SEVERITY, classify_severity(), severity_icon()
   图表配置: CHART_HEIGHTS
   PDF配置:  PDF_IMAGE_WIDTH/HEIGHT, PDF_MAX_IMAGES
-  限制常量: MAX_UPLOAD_SIZE_BYTES, MAX_IMAGE_DIMENSION, MAX_BATCH_SIZE 等
+  限制常量: MAX_IMAGE_DIMENSION, MAX_BATCH_SIZE 等
   字体路径: CJK_FONT_CANDIDATES
 """
 
@@ -105,7 +105,6 @@ PDF_IMAGE_MIN_HEIGHT = 40   # PDF 中图片最小高度 (mm)
 PDF_MAX_IMAGES = 15         # 单份报告最多嵌入图片数
 
 # ── 系统限制 ──
-MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024  # 单张图片上传上限: 10 MB
 MAX_IMAGE_DIMENSION = 2048  # 图片最大边长 (像素)，超限自动缩放
 MAX_BATCH_SIZE = 50         # 批量巡检最大图片数
 MAX_LIVE_DURATION_SECONDS = 3600  # 实时监控最大运行时长: 1 小时

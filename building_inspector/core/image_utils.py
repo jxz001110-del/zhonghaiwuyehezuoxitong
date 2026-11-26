@@ -2,14 +2,13 @@
 
 核心函数:
   decode_image_bytes()  —— 将原始字节解码为 BGR numpy 数组
-  validate_image_bytes() —— 校验上传图片：文件大小 + 魔数检验
+  validate_image_bytes() —— 校验上传图片（魔数检验）
   resize_if_needed()     —— 超限图片等比缩放（保持长宽比）
   encode_image_bytes()   —— 将 numpy 图片编码为 JPEG/PNG 字节流
 
 安全设计:
   - 魔数检验: 检查 JPEG (FF D8)、PNG (89 50 4E 47)、BMP (42 4D)
-  - 文件大小上限: MAX_UPLOAD_SIZE_BYTES (10 MB)
-  - 尺寸上限:    MAX_IMAGE_DIMENSION (2048px)，超限自动缩放
+  - 尺寸上限: MAX_IMAGE_DIMENSION (2048px)，超限自动缩放
 """
 
 from __future__ import annotations
@@ -20,7 +19,7 @@ from typing import Optional
 import cv2
 import numpy as np
 
-from building_inspector.core.constants import MAX_UPLOAD_SIZE_BYTES, MAX_IMAGE_DIMENSION
+from building_inspector.core.constants import MAX_IMAGE_DIMENSION
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +50,7 @@ def decode_image_bytes(data: bytes) -> Optional[np.ndarray]:
 def validate_image_bytes(data: bytes, filename: str = "<unknown>") -> Optional[str]:
     """Validate uploaded image bytes.
 
-    Checks file size and magic bytes.
+    Checks magic bytes only (no file size limit).
 
     Args:
         data: Raw file bytes.
@@ -60,13 +59,6 @@ def validate_image_bytes(data: bytes, filename: str = "<unknown>") -> Optional[s
     Returns:
         Error message string if validation fails, None if valid.
     """
-    if len(data) > MAX_UPLOAD_SIZE_BYTES:
-        return (
-            f"文件'{filename}'过大"
-            f"（{len(data) / 1024 / 1024:.1f} MB），"
-            f"上限为 {MAX_UPLOAD_SIZE_BYTES / 1024 / 1024:.0f} MB。"
-        )
-
     if len(data) < 4:
         return f"文件'{filename}'太小，不是有效图片。"
 

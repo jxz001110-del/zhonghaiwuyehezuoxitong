@@ -22,7 +22,6 @@ import pandas as pd
 import streamlit as st
 
 from building_inspector.config.settings import AppConfig
-from building_inspector.core.constants import MAX_BATCH_SIZE
 from building_inspector.core.detection import run_inference, annotate_image
 from building_inspector.core.image_utils import (
     decode_image_bytes,
@@ -45,6 +44,20 @@ from building_inspector.ui.components import (
     render_detection_mode_selector,
     render_metric_cards,
 )
+
+
+_SUPPORTED_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp")
+
+
+class _LocalImage:
+    """把本地文件夹中扫描到的图片包装成 file_uploader 兼容对象（name + read）。"""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.name = path.name
+
+    def read(self) -> bytes:
+        return self.path.read_bytes()
 
 
 def render_image_detection(
@@ -81,15 +94,33 @@ def render_image_detection(
         "拖拽或选择建筑图片（1 张为单张检测，多张自动批量巡检）",
         type=["jpg", "jpeg", "png", "bmp"],
         accept_multiple_files=True,
-        help=f"支持 JPG / JPEG / PNG / BMP；批量上限 {MAX_BATCH_SIZE} 张",
+        help="支持 JPG / JPEG / PNG / BMP，数量不限",
     )
+
+    # ── 或直接指定本地文件夹，批量检测目录内全部图片 ──
+    folder_path = st.text_input(
+        "或填写本地图片文件夹路径（批量检测该目录下所有图片）",
+        placeholder=r"例如：D:\photos\2026-11-12",
+        help="指定文件夹后无需逐张上传，扫描到多少张就检测多少张。",
+    ).strip()
+
+    if folder_path:
+        folder = Path(folder_path).expanduser()
+        if not folder.is_dir():
+            st.error(f"文件夹不存在：{folder}")
+            return
+        found = sorted(
+            p for p in folder.iterdir()
+            if p.is_file() and p.suffix.lower() in _SUPPORTED_SUFFIXES
+        )
+        if not found:
+            st.warning(f"该文件夹下没有支持的图片：{folder}")
+            return
+        files = [_LocalImage(p) for p in found]
+        st.caption(f"已从文件夹扫描到 {len(files)} 张图片。")
 
     if not files:
         return
-
-    if len(files) > MAX_BATCH_SIZE:
-        st.error(f"批量上限为 {MAX_BATCH_SIZE} 张，你上传了 {len(files)} 张。")
-        st.stop()
 
     # ── 检测类别多选（多类检测：只保留勾选的类别）──
     selected_classes = render_detection_class_filter(model)

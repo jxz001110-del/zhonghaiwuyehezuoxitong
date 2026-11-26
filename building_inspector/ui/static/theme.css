@@ -41,6 +41,18 @@ section[data-testid="stSidebar"] {
 }
 [data-testid="stMainBlockContainer"] { padding-top: 1.6rem !important; }
 
+/* 标注工作台：收紧宿主页面两侧留白，让 iframe 尽量铺满 */
+[data-testid="stMainBlockContainer"]:has(iframe[src*="theme=zhonghai"]) {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    max-width: 100% !important;
+}
+[data-testid="stMainBlockContainer"]:has(iframe[src*="theme=zhonghai"]) [data-testid="stIFrame"],
+[data-testid="stMainBlockContainer"]:has(iframe[src*="theme=zhonghai"]) iframe {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
 /* ── TYPOGRAPHY ─────────────────────────────────────────────────────────────── */
 body, p, span, div, label, .stMarkdown, .stCaption { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, h5, h6 { color: var(--text-primary); font-family: var(--font-sans); }
@@ -109,6 +121,9 @@ h3 { font-weight: 600 !important; font-size: 1rem !important; color: var(--text-
 }
 [data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"]:nth-of-type(8) div[data-testid="stMarkdownContainer"] p::before {
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%273%27%2F%3E%3Cpath%20d%3D%27M12%202v3M12%2019v3M2%2012h3M19%2012h3M4.9%204.9L7%207M17%2017l2.1%202.1M19.1%204.9L17%207M7%2017l-2.1%202.1%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%273%27%2F%3E%3Cpath%20d%3D%27M12%202v3M12%2019v3M2%2012h3M19%2012h3M4.9%204.9L7%207M17%2017l2.1%202.1M19.1%204.9L17%207M7%2017l-2.1%202.1%27%2F%3E%3C%2Fsvg%3E");
+}
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"]:nth-of-type(9) div[data-testid="stMarkdownContainer"] p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2020h9%27%2F%3E%3Cpath%20d%3D%27M16.5%203.5a2.12%202.12%200%200%201%203%203L7%2019l-4%201%201-4Z%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2020h9%27%2F%3E%3Cpath%20d%3D%27M16.5%203.5a2.12%202.12%200%200%201%203%203L7%2019l-4%201%201-4Z%27%2F%3E%3C%2Fsvg%3E");
 }
 
 

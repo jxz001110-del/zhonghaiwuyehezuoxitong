@@ -44,7 +44,7 @@ from building_inspector.core.defect_taxonomy import (
 )
 from building_inspector.services.demo_data import DemoDataProvider
 from building_inspector.services.project_repository import ProjectRepository
-from building_inspector.ui.theme import inject_theme
+from building_inspector.ui.theme import inject_theme, inject_image_lightbox
 from building_inspector.ui.components import render_model_status_badge
 from building_inspector.ui.project_selector import (
     get_current_project,
@@ -169,11 +169,13 @@ def _get_demo_provider(project_id: str) -> DemoDataProvider:
 
 # ── Inject theme CSS ──────────────────────────────────────────────────────────
 inject_theme()
+# ── 图片点击查看大图 ──────────────────────────────────────────────────────────
+inject_image_lightbox()
 
 # ── 页面导航（侧边栏菜单）──
 PAGE_OPTIONS = [
     "仪表盘", "图片检测", "巡检工作流", "实时监控",
-    "数据分析", "报告存档", "3D模型", "设置",
+    "数据分析", "报告存档", "3D模型", "设置", "标注工作台",
 ]
 if "_page" not in st.session_state or st.session_state["_page"] not in PAGE_OPTIONS:
     st.session_state["_page"] = PAGE_OPTIONS[0]
@@ -284,6 +286,7 @@ from building_inspector.pages.analytics import render_analytics
 from building_inspector.pages.report_archive import render_report_archive
 from building_inspector.pages.model_viewer import render_model_viewer
 from building_inspector.pages.settings import render_settings
+from building_inspector.pages.annotation import render_annotation
 
 PAGE_REGISTRY = {
     "仪表盘": lambda: render_dashboard(config, model_loaded, demo, project=current_project, repo=repo),
@@ -294,6 +297,7 @@ PAGE_REGISTRY = {
     "报告存档": lambda: render_report_archive(config, model_loaded, demo, project=current_project, repo=repo),
     "3D模型": lambda: render_model_viewer(config, model_loaded, demo, project=current_project, repo=repo),
     "设置": lambda: render_settings(config, model_loaded, project=current_project, repo=repo),
+    "标注工作台": lambda: render_annotation(config, model_loaded, project=current_project, repo=repo),
 }
 
 # ── 面包屑（Ant Design Pro 头部风格）──
