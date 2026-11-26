@@ -50,17 +50,62 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 | Grounding DINO Tiny | `annotation_service/models/grounding-dino-tiny/`（Hugging Face 快照目录） |
 | OWLv2 Base Ensemble | `annotation_service/models/owlv2-base-patch16-ensemble/`（Hugging Face 快照目录） |
 
-- 开放词汇模型还需要在其目录/根目录准备 `mobileclip2_b.ts`（YOLOE 文本编码器，约 242 MB）。
-- 任意 Ultralytics `.pt` 权重也可以在页面「模型库 → 上传 .pt 权重」直接上传，文件会保存到 `annotation_service/models/`。
-- 权重体积大，默认不纳入 Git；换机器时需要单独拷贝。
+- 开放词汇模型还需要在服务根目录准备 `mobileclip2_b.ts`（YOLOE 文本编码器，约 242 MB）。
+- 权重体积大，默认不纳入 Git；换机器时需要重新下载或从旧机器拷贝。
 
-下载 Hugging Face 模型（国内可用镜像）：
+### 新机器：一键下载模型
+
+在仓库根目录执行：
+
+```powershell
+python annotation_service/scripts/download_models.py
+```
+
+脚本会：
+
+- 从 Ultralytics 官方资源下载 YOLO-World、YOLOE-26S/M/L 和 `mobileclip2_b.ts`；
+- 从 Hugging Face 下载 Grounding DINO Tiny、OWLv2 Base Ensemble；
+- 已存在的文件自动跳过，不会重复下载。
+
+国内网络建议先设置镜像：
 
 ```powershell
 $env:HF_ENDPOINT = "https://hf-mirror.com"
-python -c "from huggingface_hub import snapshot_download; snapshot_download('IDEA-Research/grounding-dino-tiny', local_dir='models/grounding-dino-tiny')"
-python -c "from huggingface_hub import snapshot_download; snapshot_download('google/owlv2-base-patch16-ensemble', local_dir='models/owlv2-base-patch16-ensemble')"
+python annotation_service/scripts/download_models.py
 ```
+
+### 手动下载与放置
+
+| 文件 | 来源 | 放到 |
+|---|---|---|
+| `yolov8s-worldv2.pt` | Ultralytics 官方资源 | `annotation_service/models/` |
+| `yoloe-26s-seg.pt` / `26m` / `26l` | Ultralytics 官方资源 | `annotation_service/models/` |
+| `mobileclip2_b.ts` | Ultralytics 官方资源 | `annotation_service/` 根目录 |
+| Grounding DINO Tiny | `IDEA-Research/grounding-dino-tiny` | `annotation_service/models/grounding-dino-tiny/` |
+| OWLv2 Base Ensemble | `google/owlv2-base-patch16-ensemble` | `annotation_service/models/owlv2-base-patch16-ensemble/` |
+
+Hugging Face 目录可直接用命令下载：
+
+```powershell
+$env:HF_ENDPOINT = "https://hf-mirror.com"
+python -c "from huggingface_hub import snapshot_download; snapshot_download('IDEA-Research/grounding-dino-tiny', local_dir='annotation_service/models/grounding-dino-tiny')"
+python -c "from huggingface_hub import snapshot_download; snapshot_download('google/owlv2-base-patch16-ensemble', local_dir='annotation_service/models/owlv2-base-patch16-ensemble')"
+```
+
+### 通过页面“上传”模型
+
+- 普通 `.pt` 权重（YOLO、YOLOE、YOLO-World、自训练模型）可以在
+  「模型库 → 上传 .pt 权重」中直接上传，保存到 `annotation_service/models/`。
+- Grounding DINO / OWLv2 是**目录形式**，页面不支持上传目录，需要按上表放到
+  `annotation_service/models/` 下。
+- 上传或拷贝完成后，重新打开「缺陷标注」页面；服务会自动重启并重新登记模型，
+  模型下拉应出现 9 个模型。
+
+### 离线机器
+
+如果目标机器不能上网：在旧机器完整拷贝 `annotation_service/models/` 目录和
+`annotation_service/mobileclip2_b.ts` 到新机器相同位置，再启动系统即可。
+总占用约 1.7GB。
 
 ## 启动（推荐：只启动巡检系统）
 
