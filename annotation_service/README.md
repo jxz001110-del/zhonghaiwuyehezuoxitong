@@ -62,37 +62,42 @@ python -c "from huggingface_hub import snapshot_download; snapshot_download('IDE
 python -c "from huggingface_hub import snapshot_download; snapshot_download('google/owlv2-base-patch16-ensemble', local_dir='models/owlv2-base-patch16-ensemble')"
 ```
 
-## 启动
+## 启动（推荐：只启动巡检系统）
+
+标注服务已作为巡检系统的内置模块，**不需要单独打开或启动**。
+
+```powershell
+cd ..
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.port 8501
+```
+
+打开巡检系统 → 左侧「缺陷标注」。第一次进入时，系统会自动在后台启动标注
+服务（默认 127.0.0.1:8020），页面显示“标注服务已就绪”后即可使用。
+退出巡检系统时，自动启动的服务会一并关闭。
+
+> 依赖要求：巡检系统所在 Python 环境需要安装 `annotation_service/requirements.txt`，
+> 这样自动启动才能成功。如果缺少依赖，页面会给出安装命令。
+
+如果端口 8020 已被其他程序占用，可以改用 8021 等端口：
+
+```powershell
+$env:BI_ANNOTATION_URL = "http://127.0.0.1:8021"
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.port 8501
+```
+
+如果标注服务在另一台机器，设置 `BI_ANNOTATION_URL` 指向它即可，此时不会自动启动本地服务。
+
+## 手动启动（仅调试用）
 
 ```powershell
 cd annotation_service
 python -m uvicorn app:app --host 127.0.0.1 --port 8020
 ```
 
-- 本机访问：http://127.0.0.1:8020
+- 独立访问：http://127.0.0.1:8020
 - 浅色嵌入模式：http://127.0.0.1:8020/?embed=1&theme=zhonghai
 - 健康检查：http://127.0.0.1:8020/api/health
-
-## 与巡检系统联调
-
-1. 先启动本服务（默认 8020）。
-2. 再启动巡检系统：
-
-   ```powershell
-   cd ..
-   .\.venv\Scripts\python.exe -m streamlit run app.py --server.port 8501
-   ```
-
-3. 打开巡检系统 → 左侧「标注工作台」。页面会自动检查服务，并嵌入
-   `/?embed=1&theme=zhonghai`。
-
-如果标注服务部署在别的地址，设置环境变量后再启动巡检系统：
-
-```powershell
-$env:BI_ANNOTATION_URL = "http://your-server:8020"
-```
-
-也可以在「标注工作台 → 标注服务设置」中临时修改地址。
+- 服务日志：`annotation_service/data/annotation-service.log`
 
 ## 数据与导出
 
