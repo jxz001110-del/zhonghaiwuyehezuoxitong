@@ -1,3 +1,14 @@
+---
+title: 物业建筑智能检测系统
+emoji: 🏢
+colorFrom: blue
+colorTo: indigo
+sdk: streamlit
+sdk_version: 1.61.1
+app_file: app.py
+pinned: false
+---
+
 # 中海物业智能巡检系统 
 
 沈阳建筑大学 × 中海物业产学研合作项目  
