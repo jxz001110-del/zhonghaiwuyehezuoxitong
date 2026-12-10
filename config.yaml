@@ -11,12 +11,25 @@
 
 
 
-model_path: "models/Object Detection.pt"
+
+model_path: "models/visible_light_6cls.pt"
 device: cuda
-confidence: 0.1
+confidence: 0.4
 iou: 0.45
 classes:
-  '0': 裂缝
+  '0': 钢筋外露
+  '1': 锈迹
+  '2': 露筋锈蚀
+  '3': 裂缝
+  '4': 脱落
+  '5': 泛碱
+  '6': 层离
+  '7': 缺棱断角
+  '8': 断裂
+  '9': 蜂窝麻面
+  '10': 阶梯裂缝
+  '11': 霉变
+  '12': 渗水
 camera:
   source: '0'
   rtsp_username: ''

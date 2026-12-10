@@ -27,6 +27,26 @@ _MODEL: Optional[object] = None
 
 # ── Core model loading ──────────────────────────────────────────────────────────
 
+def _resolve_device(device: str) -> str:
+    """把请求的设备解析为当前环境真正可用的设备。
+
+    在没有 GPU 的环境（如 Streamlit Community Cloud）中请求 ``cuda`` 时
+    自动回退到 ``cpu``，避免 ``model.to('cuda')`` 直接抛异常导致启动失败。
+    """
+    if device == "cpu":
+        return "cpu"
+    try:
+        import torch
+
+        if not torch.cuda.is_available():
+            logger.info("CUDA unavailable, falling back to CPU.")
+            return "cpu"
+    except Exception:
+        logger.info("Torch unavailable for device check, falling back to CPU.")
+        return "cpu"
+    return device
+
+
 def load_model(model_path: str | Path, device: str = "cpu") -> Optional[object]:
     """Load a YOLO model from the given path.
 
@@ -46,6 +66,8 @@ def load_model(model_path: str | Path, device: str = "cpu") -> Optional[object]:
     if not path.exists():
         logger.warning("Model weights not found at %s. Running in demo mode.", path)
         return None
+
+    device = _resolve_device(device)
 
     model = YOLO(str(path))
     model.to(device)

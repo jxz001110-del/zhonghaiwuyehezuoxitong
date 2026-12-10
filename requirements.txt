@@ -1,7 +1,15 @@
-ultralytics>=8.3,<8.4
+# 部署依赖（Streamlit Community Cloud / 无 GPU 的 Linux 环境）
+# PyTorch 使用 CPU 版：避免在云端下载数 GB 的 CUDA 运行时，加速构建并降低内存占用。
+# 若本地需要 GPU 推理，请不要直接安装本文件中的 torch/torchvision，先单独装 CUDA 版。
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch==2.8.0+cpu
+torchvision==0.23.0+cpu
+
+ultralytics>=8.4,<9
 streamlit>=1.35,<2.0
-opencv-python>=4.8,<4.11
-numpy>=1.24,<2.0
+opencv-python>=4.8,<6.0
+numpy>=1.24,<3.0
 PyYAML>=6.0,<7.0
 fpdf2>=2.7,<3.0
 plotly>=5.0,<6.0

@@ -41,6 +41,11 @@ runs/
 # 候选权重（验证通过前不提交）
 models/candidates/
 
+# 本地临时/备用权重与调试图片（不参与部署）
+models/visible_light_old.pt
+yolov8s.pt
+static/_sixcls_check.jpg
+
 # Office documents (not part of source)
 *.docx
 *.doc

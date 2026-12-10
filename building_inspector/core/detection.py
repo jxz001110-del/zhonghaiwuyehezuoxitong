@@ -86,6 +86,13 @@ _CLASS_NAME_TRANSLATION: dict[str, str] = {
     "rebar corrosion": "露筋锈蚀",
     "fracture": "断裂",
     "honeycombing": "蜂窝麻面",
+    # 建筑缺陷预筛模型（YOLO26n 5 类）
+    "stairstep crack": "阶梯裂缝",
+    "step crack": "阶梯裂缝",
+    "mold": "霉变",
+    "mould": "霉变",
+    "peeling paint": "脱落",
+    "water seepage": "渗水",
     # CODEBRIM（混凝土桥梁 6 类）
     # 注：「剥落」与「脱落」语义重复，统一用「脱落」
     "spalling": "脱落",
@@ -186,6 +193,14 @@ def run_inference(
     """
     if model is None:
         return []
+
+    # 多模型融合：由 EnsembleModel 自行完成多模型推理与结果合并
+    if getattr(model, "is_ensemble", False):
+        try:
+            return model.detect(image, confidence, iou)
+        except Exception:
+            logger.exception("Ensemble inference failed.")
+            return []
 
     try:
         results = model(image, conf=confidence, iou=iou, verbose=False)

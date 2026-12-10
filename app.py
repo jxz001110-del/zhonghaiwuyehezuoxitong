@@ -12,7 +12,7 @@ Building Inspector Pro v5.0 — AI-Powered Building Inspection System
   - 侧边栏: 导航菜单、项目选择、模型状态、快捷统计、近期动态
 
 页面清单:
-  仪表盘 / 图片检测 / 巡检工作流 / 实时监控
+  仪表盘 / 图片检测 / 巡检工作流 / 视频检测
   / 数据分析 / 报告存档 / 3D模型 / 设置
 """
 
@@ -38,9 +38,10 @@ st.set_page_config(
 
 from building_inspector.config.settings import AppConfig
 from building_inspector.core.model import load_model as _load_model
+from building_inspector.core.ensemble import load_ensemble as _load_ensemble
 from building_inspector.core.defect_taxonomy import (
     get_mode_names,
-    get_mode_model_path,
+    get_mode_model_paths,
 )
 from building_inspector.services.demo_data import DemoDataProvider
 from building_inspector.services.project_repository import ProjectRepository
@@ -119,12 +120,14 @@ if "_model_path" not in st.session_state:
 
 @st.cache_resource
 def _get_model(model_path: str, device: str):
-    """加载并缓存 YOLO 模型，缓存键包含 model_path 和 device。
+    """加载并缓存模型；``ensemble|路径1|路径2`` 形式的键表示多模型融合。
 
     切换检测方式时会自动生成新的缓存条目。
     """
     if not model_path:
         return None
+    if model_path.startswith("ensemble|"):
+        return _load_ensemble(model_path.split("|")[1:], device)
     return _load_model(model_path, device)
 
 
@@ -138,21 +141,39 @@ if st.session_state.get("_detection_mode") not in _mode_names:
 _current_mode = st.session_state["_detection_mode"]
 if st.session_state.get("_bound_mode") != _current_mode:
     st.session_state["_bound_mode"] = _current_mode
-    _mode_model_rel = get_mode_model_path(_current_mode)
-    _mode_model_path = str(_PROJECT_ROOT / _mode_model_rel) if _mode_model_rel else ""
+    _mode_model_rels = get_mode_model_paths(_current_mode)
+    _abs_paths = [str(_PROJECT_ROOT / rel) for rel in _mode_model_rels]
+    # 界面展示用主模型路径（融合时取第一个模型）
+    _primary_path = _abs_paths[0] if _abs_paths else ""
+    # 加载/缓存键：多模型使用 "ensemble|路径1|路径2"
+    _cache_key = (
+        "ensemble|" + "|".join(_abs_paths) if len(_abs_paths) > 1 else _primary_path
+    )
 
-    if _mode_model_path != st.session_state["_model_path"]:
-        st.session_state["_model_path"] = _mode_model_path
-        if _mode_model_rel:
-            _update_config_model_path(_mode_model_rel)
+    if _cache_key != st.session_state.get("_model_cache_key", ""):
+        st.session_state["_model_cache_key"] = _cache_key
+        st.session_state["_model_path"] = _primary_path
+        st.session_state["_ensemble_paths"] = _abs_paths if len(_abs_paths) > 1 else []
+        # 单模型方式才回写 config.yaml，融合方式不写入
+        if len(_abs_paths) == 1:
+            _update_config_model_path(_mode_model_rels[0])
         # 释放旧模型占用的显存/内存，避免多模型同时驻留
         _get_model.clear()
+
+# 设置页手动切换单个模型时，同步加载键
+if (
+    not st.session_state.get("_ensemble_paths")
+    and st.session_state.get("_model_path")
+    and st.session_state["_model_path"] != st.session_state.get("_model_cache_key")
+):
+    st.session_state["_model_cache_key"] = st.session_state["_model_path"]
+    _get_model.clear()
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 加载模型（以 model_path + device 为缓存键）
 # ═══════════════════════════════════════════════════════════════════════════════
 
-model = _get_model(st.session_state["_model_path"], config.device)
+model = _get_model(st.session_state.get("_model_cache_key", ""), config.device)
 model_loaded = model is not None
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -174,7 +195,7 @@ inject_image_lightbox()
 
 # ── 页面导航（侧边栏菜单）──
 PAGE_OPTIONS = [
-    "仪表盘", "图片检测", "巡检工作流", "实时监控",
+    "仪表盘", "图片检测", "巡检工作流", "视频检测",
     "数据分析", "报告存档", "3D模型", "设置", "标注工作台",
 ]
 if "_page" not in st.session_state or st.session_state["_page"] not in PAGE_OPTIONS:
@@ -188,15 +209,13 @@ with st.sidebar:
     # ── Logo ─────────────────────────────────────────────────────────────────
     st.markdown("""
     <div style="display:flex;align-items:center;gap:10px;padding:0.25rem 0.5rem 0.75rem 0.5rem;">
-        <div style="width:38px;height:38px;border-radius:8px;
-        background:#1677ff;
+        <div style="width:38px;height:38px;border-radius:10px;
+        background:linear-gradient(135deg,#1677ff,#0ea5e9);
         display:flex;align-items:center;justify-content:center;font-size:0.95rem;color:#ffffff;font-weight:700;
         ">检</div>
         <div>
-            <div style="font-weight:600;font-size:0.92rem;color:rgba(0,0,0,0.88);line-height:1.25;">
-            物业建筑巡检系统</div>
-            <div style="font-size:0.68rem;color:rgba(0,0,0,0.45);">
-            建筑智能检测平台</div>
+            <div class="sb-brand-title">物业建筑智能检测系统</div>
+            <div class="sb-brand-sub">Building Inspection Platform</div>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -228,20 +247,15 @@ with st.sidebar:
     # ── 快速状态概览（基于演示数据的静态统计）──
     class_dist = demo.class_distribution
     total_demo = sum(class_dist.values())
-    st.markdown("""
-    <p style="font-size:0.7rem;color:rgba(0,0,0,0.45);letter-spacing:0.03em;
-    font-weight:600;margin-bottom:4px;">快速状态</p>""", unsafe_allow_html=True)
+    st.markdown('<p class="sb-section-title">快速状态</p>', unsafe_allow_html=True)
     rows_html = ""
     for _name, _cnt in class_dist.items():
         rows_html += (
-            f'<div class="sidebar-stat-row"><span style="color:rgba(0,0,0,0.65);">{_name}</span>'
-            f'<span style="color:rgba(0,0,0,0.88);font-weight:600;">{_cnt}</span></div>'
+            f'<div class="sb-row"><span>{_name}</span><span>{_cnt}</span></div>'
         )
     st.markdown(
-        f'<div style="background:#fafafa;border:1px solid #f0f0f0;border-radius:8px;'
-        f'padding:10px 14px;font-size:0.78rem;">'
-        f'<div class="sidebar-stat-row"><span style="color:rgba(0,0,0,0.65);">检测总数</span>'
-        f'<span style="color:rgba(0,0,0,0.88);font-weight:600;">{total_demo}</span></div>'
+        f'<div class="sb-card">'
+        f'<div class="sb-row"><span>检测总数</span><span>{total_demo}</span></div>'
         f'{rows_html}</div>',
         unsafe_allow_html=True,
     )
@@ -249,30 +263,23 @@ with st.sidebar:
     st.markdown("<br>", unsafe_allow_html=True)
 
     # ── 近期动态信息流 ──
-    st.markdown("""
-    <p style="font-size:0.7rem;color:rgba(0,0,0,0.45);letter-spacing:0.03em;
-    font-weight:600;margin-bottom:4px;">近期动态</p>""", unsafe_allow_html=True)
-    activity_html = (
-        '<div style="background:#fafafa;border:1px solid #f0f0f0;'
-        'border-radius:8px;padding:8px 12px;font-size:0.72rem;">'
-    )
+    st.markdown('<p class="sb-section-title">近期动态</p>', unsafe_allow_html=True)
+    activity_html = '<div class="sb-card">'
     for action, target, ago in demo.activity_feed:
         activity_html += (
-            f'<div style="padding:4px 0;border-bottom:1px solid #f0f0f0;line-height:1.4;">'
-            f'<span style="color:rgba(0,0,0,0.45);">{action}</span><br>'
-            f'<span style="color:rgba(0,0,0,0.88);">{target}</span>'
-            f'<span style="color:rgba(0,0,0,0.25);float:right;">{ago}</span></div>'
+            f'<div class="sb-activity-item">'
+            f'<span class="sb-activity-action">{action}</span><br>'
+            f'<span class="sb-activity-target">{target}</span>'
+            f'<span class="sb-activity-ago">{ago}</span></div>'
         )
     activity_html += "</div>"
     st.markdown(activity_html, unsafe_allow_html=True)
 
     # ── Footer ───────────────────────────────────────────────────────────────
-    st.markdown("""
-    <div style="font-size:0.68rem;color:rgba(0,0,0,0.25);text-align:center;padding-top:0.8rem;
-    margin-top:0.8rem;border-top:1px solid #f0f0f0;">
-    © 2026 物业建筑巡检系统
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        '<div class="sb-footer">© 2026 物业建筑智能检测系统</div>',
+        unsafe_allow_html=True,
+    )
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 页面注册表 —— 遵循开闭原则：新增页面只需在此注册，无需修改路由逻辑
@@ -281,7 +288,7 @@ with st.sidebar:
 from building_inspector.pages.dashboard import render_dashboard
 from building_inspector.pages.image_detection import render_image_detection
 from building_inspector.pages.inspection_workflow import render_inspection_workflow
-from building_inspector.pages.live_monitor import render_live_monitor
+from building_inspector.pages.video_detection import render_video_detection
 from building_inspector.pages.analytics import render_analytics
 from building_inspector.pages.report_archive import render_report_archive
 from building_inspector.pages.model_viewer import render_model_viewer
@@ -292,7 +299,7 @@ PAGE_REGISTRY = {
     "仪表盘": lambda: render_dashboard(config, model_loaded, demo, project=current_project, repo=repo),
     "图片检测": lambda: render_image_detection(config, model, model_loaded, project=current_project, repo=repo),
     "巡检工作流": lambda: render_inspection_workflow(config, model, model_loaded, project=current_project, repo=repo),
-    "实时监控": lambda: render_live_monitor(config, model, model_loaded, project=current_project, repo=repo),
+    "视频检测": lambda: render_video_detection(config, model, model_loaded, project=current_project, repo=repo),
     "数据分析": lambda: render_analytics(config, model_loaded, demo, project=current_project, repo=repo),
     "报告存档": lambda: render_report_archive(config, model_loaded, demo, project=current_project, repo=repo),
     "3D模型": lambda: render_model_viewer(config, model_loaded, demo, project=current_project, repo=repo),
@@ -300,10 +307,18 @@ PAGE_REGISTRY = {
     "标注工作台": lambda: render_annotation(config, model_loaded, project=current_project, repo=repo),
 }
 
-# ── 面包屑（Ant Design Pro 头部风格）──
+# ── 顶部横栏：系统名 + 当前页面 + 用户信息 ──
 st.markdown(
-    f'<div style="font-size:0.8rem;color:rgba(0,0,0,0.45);margin-bottom:0.35rem;">'
-    f'首页 / <span style="color:rgba(0,0,0,0.88);">{page}</span></div>',
+    f'<div class="app-topbar">'
+    f'<div class="app-topbar-left">'
+    f'<span class="app-topbar-brand">物业建筑智能检测系统</span>'
+    f'<span class="app-topbar-sep">/</span>'
+    f'<span class="app-topbar-page">{page}</span>'
+    f'</div>'
+    f'<div class="app-topbar-right">'
+    f'<span class="app-topbar-role">系统用户</span>'
+    f'<span class="app-topbar-avatar">物</span>'
+    f'</div></div>',
     unsafe_allow_html=True,
 )
 

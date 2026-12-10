@@ -19,36 +19,71 @@ CLASS_DEFINITIONS 自动计算，避免数据不一致。
 
 from building_inspector.core.types import DetectionClass, SeverityThresholds
 
-# ── 检测类别定义（4类：裂缝、脱皮、醉酒行人、入侵人员）──
+# ── 检测类别定义（9类：钢筋外露、锈迹、裂缝、脱落、泛碱、层离、阶梯裂缝、霉变、渗水）──
 # 每个类别包含: ID、中文名称、emoji图标、BGR绘制颜色、CSS颜色
 CLASS_DEFINITIONS: dict[int, DetectionClass] = {
     0: DetectionClass(
         id=0,
-        name="裂缝",
-        icon="🔴",
+        name="钢筋外露",
+        icon="🔩",
         color_bgr=(246, 130, 59),  # BGR: #3b82f6 blue
         color_css="#3b82f6",
     ),
     1: DetectionClass(
         id=1,
-        name="脱皮",
-        icon="🟠",
+        name="锈迹",
+        icon="🟤",
         color_bgr=(22, 115, 249),  # BGR: #f97316 orange
         color_css="#f97316",
     ),
     2: DetectionClass(
         id=2,
-        name="醉酒行人",
-        icon="🟣",
-        color_bgr=(247, 85, 168),  # BGR: #a855f7 purple
-        color_css="#a855f7",
+        name="裂缝",
+        icon="🔴",
+        color_bgr=(68, 68, 239),  # BGR: #ef4444 red
+        color_css="#ef4444",
     ),
     3: DetectionClass(
         id=3,
-        name="入侵人员",
-        icon="🚨",
-        color_bgr=(68, 68, 239),  # BGR: #ef4444 red
-        color_css="#ef4444",
+        name="脱落",
+        icon="🟠",
+        color_bgr=(94, 197, 34),  # BGR: #22c55e green
+        color_css="#22c55e",
+    ),
+    4: DetectionClass(
+        id=4,
+        name="泛碱",
+        icon="⚪",
+        color_bgr=(247, 85, 168),  # BGR: #a855f7 purple
+        color_css="#a855f7",
+    ),
+    5: DetectionClass(
+        id=5,
+        name="层离",
+        icon="🧱",
+        color_bgr=(8, 179, 234),  # BGR: #eab308 yellow
+        color_css="#eab308",
+    ),
+    6: DetectionClass(
+        id=6,
+        name="阶梯裂缝",
+        icon="🪜",
+        color_bgr=(233, 165, 14),  # BGR: #0ea5e9 sky
+        color_css="#0ea5e9",
+    ),
+    7: DetectionClass(
+        id=7,
+        name="霉变",
+        icon="🟢",
+        color_bgr=(166, 184, 20),  # BGR: #14b8a6 teal
+        color_css="#14b8a6",
+    ),
+    8: DetectionClass(
+        id=8,
+        name="渗水",
+        icon="💧",
+        color_bgr=(241, 102, 99),  # BGR: #6366f1 indigo
+        color_css="#6366f1",
     ),
 }
 

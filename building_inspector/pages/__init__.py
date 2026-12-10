@@ -11,7 +11,7 @@
   single_image.py        —— 单张检测（上传+AI分析）
   batch_patrol.py        —— 批量巡检（多图片批量处理）
   inspection_workflow.py —— 巡检工作流（6步向导式流水线）
-  live_monitor.py        —— 实时监控（摄像头RTSP+入侵告警）
+  video_detection.py     —— 视频检测（视频抽帧检测+摄像头实时）
   analytics.py           —— 数据分析（趋势+分布+健康度）
   report_archive.py      —— 报告存档（搜索+筛选+管理）
   model_viewer.py        —— 3D模型查看器（Three.js+交互标记）

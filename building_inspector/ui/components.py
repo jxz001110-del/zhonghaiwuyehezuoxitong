@@ -63,7 +63,7 @@ def render_metric_cards(
         damage_types: Ordered list of class names to display. Defaults to the 4 built-in types.
     """
     if damage_types is None:
-        damage_types = list(counts.keys()) or ["裂缝", "脱皮", "醉酒行人", "入侵人员"]
+        damage_types = list(counts.keys()) or ["钢筋外露", "锈迹", "裂缝", "脱落", "泛碱", "层离"]
 
     cols = st.columns(len(damage_types))
     for col, dt in zip(cols, damage_types):
@@ -125,10 +125,10 @@ def render_model_status_badge(model_loaded: bool) -> None:
     if model_loaded:
         st.markdown(
             """
-            <div style="display:flex;align-items:center;gap:8px;background:#f0fdf4;
-            border:1px solid #bbf7d0;border-radius:8px;padding:9px 14px;margin:8px 0;">
-            <div style="width:8px;height:8px;border-radius:50%;background:#16a34a;"></div>
-            <span style="color:#15803d;font-weight:600;font-size:0.8rem;">模型已加载</span>
+            <div style="display:flex;align-items:center;gap:8px;background:rgba(34,197,94,0.12);
+            border:1px solid rgba(34,197,94,0.35);border-radius:8px;padding:9px 14px;margin:8px 0;">
+            <div style="width:8px;height:8px;border-radius:50%;background:#22c55e;"></div>
+            <span style="color:#4ade80;font-weight:600;font-size:0.8rem;">模型已加载</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -136,10 +136,10 @@ def render_model_status_badge(model_loaded: bool) -> None:
     else:
         st.markdown(
             """
-            <div style="display:flex;align-items:center;gap:8px;background:#fef2f2;
-            border:1px solid #fecaca;border-radius:8px;padding:9px 14px;margin:8px 0;">
-            <div style="width:8px;height:8px;border-radius:50%;background:#dc2626;"></div>
-            <span style="color:#b91c1c;font-weight:600;font-size:0.8rem;">模型未加载</span>
+            <div style="display:flex;align-items:center;gap:8px;background:rgba(239,68,68,0.12);
+            border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:9px 14px;margin:8px 0;">
+            <div style="width:8px;height:8px;border-radius:50%;background:#ef4444;"></div>
+            <span style="color:#f87171;font-weight:600;font-size:0.8rem;">模型未加载</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -306,7 +306,9 @@ def _save_uploaded_model(uploaded_file, dest_path: Path) -> None:
     st.success(f"已保存: {uploaded_file.name}  →  models/")
     st.rerun()
 
-def render_detection_class_filter(model: object) -> list[str] | None:
+def render_detection_class_filter(
+    model: object, key: str = "_detection_class_filter"
+) -> list[str] | None:
     """渲染「检测类别」多选控件，返回勾选的中文类别名列表。
 
     供单张检测/批量巡检等页面使用：用户勾选要保留的缺陷类别，
@@ -314,6 +316,7 @@ def render_detection_class_filter(model: object) -> list[str] | None:
 
     Args:
         model: 已加载的 YOLO 模型实例（可为 None）。
+        key: 控件唯一标识，同一页面存在多个筛选器时需分别传入。
 
     Returns:
         勾选的中文类别名列表；模型不可用或无法读取类别时返回 None（不加过滤）。
@@ -333,13 +336,14 @@ def render_detection_class_filter(model: object) -> list[str] | None:
         '检测类别</p>',
         unsafe_allow_html=True,
     )
-    return st.multiselect(
-        "选择要检测的缺陷类别",
-        names,
-        default=names,
-        label_visibility="collapsed",
-        key="_detection_class_filter",
-    )
+    # 勾选式选择：类别全部平铺为复选框，不再收进下拉框
+    cols = st.columns(2)
+    selected: list[str] = []
+    for i, name in enumerate(names):
+        with cols[i % 2]:
+            if st.checkbox(name, value=True, key=f"{key}_{name}"):
+                selected.append(name)
+    return selected
 
 
 

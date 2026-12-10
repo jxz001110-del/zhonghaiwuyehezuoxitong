@@ -41,17 +41,7 @@ section[data-testid="stSidebar"] {
 }
 [data-testid="stMainBlockContainer"] { padding-top: 1.6rem !important; }
 
-/* 标注工作台：收紧宿主页面两侧留白，让 iframe 尽量铺满 */
-[data-testid="stMainBlockContainer"]:has(iframe[src*="theme=zhonghai"]) {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    max-width: 100% !important;
-}
-[data-testid="stMainBlockContainer"]:has(iframe[src*="theme=zhonghai"]) [data-testid="stIFrame"],
-[data-testid="stMainBlockContainer"]:has(iframe[src*="theme=zhonghai"]) iframe {
-    width: 100% !important;
-    max-width: 100% !important;
-}
+/* 标注工作台 iframe 与其他页面保持相同的两侧留白，无需额外覆盖 */
 
 /* ── TYPOGRAPHY ─────────────────────────────────────────────────────────────── */
 body, p, span, div, label, .stMarkdown, .stCaption { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
@@ -267,3 +257,160 @@ hr, .stDivider { border-color: var(--border) !important; }
     font-weight: 700 !important;
 }
 .st-key-mode_selector div[role="radiogroup"] > label > div > div > div:first-child { display: none !important; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   深色侧边栏改版 —— 参照「深色导航 + 白色顶栏 + 浅灰内容 + 白卡片」布局
+   ═══════════════════════════════════════════════════════════════════════════════ */
+:root {
+    --sidebar-bg: #1b2130;
+    --sidebar-text: #b8c2d4;
+    --sidebar-muted: #7e889c;
+    --bg: #f4f6fa;
+}
+
+/* 侧边栏主体 */
+section[data-testid="stSidebar"],
+[data-testid="stSidebar"] > div:first-child {
+    background: var(--sidebar-bg) !important;
+    border-right: none !important;
+}
+[data-testid="stSidebar"] hr { border-color: rgba(255, 255, 255, 0.08) !important; }
+[data-testid="stSidebar"] .stCaption { color: var(--sidebar-muted) !important; }
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { color: #9aa4b8 !important; }
+[data-testid="stSidebar"] .stMarkdown p { color: var(--sidebar-text); }
+
+/* 导航菜单：深底浅字，选中项蓝色高亮 + 左侧色条 */
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"] {
+    color: var(--sidebar-text) !important;
+    border-radius: 10px !important;
+    padding: 10px 14px !important;
+}
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"]:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: #ffffff !important;
+}
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"][data-selected="true"] {
+    background: rgba(22, 119, 255, 0.18) !important;
+    color: #ffffff !important;
+    box-shadow: inset 3px 0 0 var(--accent) !important;
+}
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"] div[data-testid="stMarkdownContainer"] p {
+    font-size: 0.9rem !important;
+    gap: 10px !important;
+}
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"] div[data-testid="stMarkdownContainer"] p::before {
+    width: 18px; height: 18px;
+    -webkit-mask-size: 18px 18px; mask-size: 18px 18px;
+}
+
+/* 侧边栏内的下拉 / 输入控件改为深色 */
+[data-testid="stSidebar"] [data-baseweb="select"] > div {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 8px !important;
+}
+[data-testid="stSidebar"] [data-baseweb="select"] div,
+[data-testid="stSidebar"] [data-baseweb="select"] span,
+[data-testid="stSidebar"] [data-baseweb="select"] input { color: #e8edf7 !important; }
+[data-testid="stSidebar"] [data-baseweb="select"] svg { fill: #b8c2d4 !important; }
+
+/* 侧边栏品牌区与信息卡 */
+.sb-brand-title { color: #ffffff; font-weight: 600; font-size: 0.92rem; line-height: 1.25; }
+.sb-brand-sub { color: #8a94a8; font-size: 0.68rem; }
+.sb-section-title {
+    color: var(--sidebar-muted); font-size: 0.7rem; font-weight: 600;
+    letter-spacing: 0.04em; margin: 0 0 6px;
+}
+.sb-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px; padding: 10px 14px; font-size: 0.78rem;
+}
+.sb-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.sb-row:last-child { border-bottom: none; }
+.sb-row span:first-child { color: #9aa4b8; }
+.sb-row span:last-child { color: #e8edf7; font-weight: 600; }
+.sb-activity-item { padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); line-height: 1.45; }
+.sb-activity-item:last-child { border-bottom: none; }
+.sb-activity-action { color: #8a94a8; }
+.sb-activity-target { color: #e8edf7; }
+.sb-activity-ago { color: #6b7488; float: right; }
+.sb-footer {
+    font-size: 0.68rem; color: #6b7488; text-align: center;
+    padding-top: 0.8rem; margin-top: 0.8rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* 顶部白色横栏：系统名 + 当前页面 + 用户 */
+.app-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #ffffff; border: 1px solid #eef1f6; border-radius: 12px;
+    padding: 12px 18px; margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+.app-topbar-left { display: flex; align-items: center; gap: 10px; }
+.app-topbar-brand { font-size: 0.95rem; font-weight: 600; color: #1f2a3d; }
+.app-topbar-sep { color: #c8d0dc; }
+.app-topbar-page { font-size: 0.85rem; color: #6b7689; }
+.app-topbar-right { display: flex; align-items: center; gap: 10px; }
+.app-topbar-role { font-size: 0.8rem; color: #6b7689; }
+.app-topbar-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: #e8f0ff; color: #1677ff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 600;
+}
+
+/* 顶栏与内容区整体观感 */
+[data-testid="stHeader"] {
+    background: #ffffff !important;
+    border-bottom: 1px solid #eef1f6 !important;
+}
+[data-testid="stAppDeployButton"] { display: none !important; }
+[data-testid="stMainBlockContainer"] { padding-top: 1.2rem !important; }
+
+[data-testid="stMetric"],
+[data-testid="stExpander"],
+.ant-card {
+    border-radius: 12px !important;
+    border-color: #eef1f6 !important;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 16px -10px rgba(16, 24, 40, 0.12) !important;
+}
+
+/* ── 侧边栏文字颜色兜底 ──────────────────────────────────────────────────────
+   Streamlit 主题 textColor=#1f2937 会直接落在 stMarkdown 的 p 上，
+   仅靠继承无法覆盖，这里统一强制为深色侧边栏的浅色文字。 */
+[data-testid="stSidebar"] .stMarkdown,
+[data-testid="stSidebar"] .stMarkdown p { color: var(--sidebar-text) !important; }
+
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"] div[data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"] div[data-testid="stMarkdownContainer"] p *,
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"] div[data-testid="stMarkdownContainer"] span {
+    color: var(--sidebar-text) !important;
+}
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"]:hover div[data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"]:hover div[data-testid="stMarkdownContainer"] p *,
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"]:hover div[data-testid="stMarkdownContainer"] span {
+    color: #ffffff !important;
+}
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"][data-selected="true"] div[data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"][data-selected="true"] div[data-testid="stMarkdownContainer"] p *,
+[data-testid="stSidebar"] div[data-testid="stRadioGroup"] > label[data-testid="stRadioOption"][data-selected="true"] div[data-testid="stMarkdownContainer"] span {
+    color: #ffffff !important;
+}
+
+[data-testid="stSidebar"] .sb-brand-title { color: #ffffff !important; }
+[data-testid="stSidebar"] .sb-brand-sub { color: #8a94a8 !important; }
+[data-testid="stSidebar"] .sb-section-title { color: var(--sidebar-muted) !important; }
+[data-testid="stSidebar"] .sb-row span:first-child { color: #9aa4b8 !important; }
+[data-testid="stSidebar"] .sb-row span:last-child { color: #e8edf7 !important; }
+[data-testid="stSidebar"] .sb-activity-action { color: #8a94a8 !important; }
+[data-testid="stSidebar"] .sb-activity-target { color: #e8edf7 !important; }
+[data-testid="stSidebar"] .sb-activity-ago { color: #6b7488 !important; }
+[data-testid="stSidebar"] .sb-footer { color: #6b7488 !important; }
+[data-testid="stSidebar"] .stCaption,
+[data-testid="stSidebar"] .stCaption p { color: var(--sidebar-muted) !important; }
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { color: #9aa4b8 !important; }

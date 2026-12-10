@@ -19,13 +19,14 @@ from __future__ import annotations
 
 # ── 三级缺陷分类体系 ────────────────────────────────────────────────────────────
 # 手段 → 大类 → 细分缺陷。字典顺序即前端展示顺序。
-# 「可见光」的缺陷分类与 models/visible_light.pt 的实际检测类别保持一致（7 类）。
+# 「可见光」的缺陷分类与多模型融合后的统一类别保持一致（13 类）。
 DETECTION_MODES: dict[str, dict] = {
     "可见光": {
-        "description": "外观拍照 / 摄像（含高清、微距）",
+        "description": "外观拍照 / 摄像（多模型融合检测）",
         "categories": {
-            "表面病害": ["裂缝", "断裂", "脱落", "缺棱断角", "蜂窝麻面"],
-            "结构病害": ["露筋", "露筋锈蚀"],
+            "结构病害": ["钢筋外露", "锈迹", "露筋锈蚀", "阶梯裂缝"],
+            "表面病害": ["裂缝", "脱落", "泛碱", "层离", "霉变", "渗水"],
+            "其他病害": ["缺棱断角", "断裂", "蜂窝麻面"],
         },
     },
     "红外热像": {
@@ -50,10 +51,19 @@ DETECTION_MODES: dict[str, dict] = {
 # 选择对应手段时，前端自动加载此模型（相对项目根目录的路径）。
 # None 表示该手段尚未配置模型，加载时视为「无模型」（demo / 提示待上传）。
 MODE_TO_MODEL: dict[str, str | None] = {
-    # 可见光缺陷：7 类目标检测模型（task=detect，yolo11s_7class_detection_50ep_zh）
-    "可见光": "models/Object Detection.pt",
+    # 可见光缺陷：主模型（多模型融合见 MODE_TO_MODELS）
+    "可见光": "models/visible_light_6cls.pt",
     "红外热像": None,
     "超声波": None,
+}
+
+# 可见光检测由多个目标检测模型融合组成；后续新增缺陷时在此追加模型即可
+MODE_TO_MODELS: dict[str, list[str]] = {
+    "可见光": [
+        "models/visible_light_6cls.pt",
+        "models/Object Detection.pt",
+        "models/hf_building_defect_yolo26n.pt",
+    ],
 }
 
 
@@ -85,3 +95,12 @@ def get_defect_names(mode: str) -> list[str]:
 def get_mode_model_path(mode: str) -> str | None:
     """返回某手段绑定的模型相对路径（如 "models/visible_light.pt"），未配置返回 None。"""
     return MODE_TO_MODEL.get(mode)
+
+
+def get_mode_model_paths(mode: str) -> list[str]:
+    """返回某手段绑定的全部模型路径；多模型融合方式返回多个路径。"""
+    paths = MODE_TO_MODELS.get(mode)
+    if paths:
+        return list(paths)
+    single = get_mode_model_path(mode)
+    return [single] if single else []

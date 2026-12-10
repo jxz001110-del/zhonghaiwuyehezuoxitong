@@ -42,15 +42,17 @@ def generate_trend_data(days: int = 30, seed_offset: int = 0) -> pd.DataFrame:
 
 def generate_class_distribution(seed_offset: int = 0) -> dict[str, int]:
     """Generate demo class distribution counts (optionally perturbed per project)."""
-    base = {"裂缝": 147, "脱皮": 83, "醉酒行人": 22, "入侵人员": 9}
+    base = {"钢筋外露": 96, "锈迹": 72, "裂缝": 147, "脱落": 83, "泛碱": 41, "层离": 28}
     if seed_offset == 0:
         return dict(base)
     # 按 seed_offset 确定性扰动，使不同项目显示不同分布（保持各值仍为正）
     offsets = {
+        "钢筋外露": (seed_offset * 9) % 18,
+        "锈迹": (seed_offset * 5) % 15,
         "裂缝": (seed_offset * 7) % 40,
-        "脱皮": (seed_offset * 11) % 25,
-        "醉酒行人": (seed_offset * 5) % 12,
-        "入侵人员": (seed_offset * 3) % 8,
+        "脱落": (seed_offset * 11) % 25,
+        "泛碱": (seed_offset * 3) % 12,
+        "层离": (seed_offset * 2) % 8,
     }
     return {k: v + offsets[k] for k, v in base.items()}
 
@@ -60,13 +62,16 @@ def generate_confidence_samples(n: int = 200, seed_offset: int = 0) -> pd.DataFr
     rng = np.random.default_rng(SEED_CONFIDENCE + seed_offset)
     data: list[dict] = []
     class_configs = [
+        ("钢筋外露", 0.80),
+        ("锈迹", 0.66),
         ("裂缝", 0.78),
-        ("脱皮", 0.72),
-        ("醉酒行人", 0.65),
-        ("入侵人员", 0.58),
+        ("脱落", 0.74),
+        ("泛碱", 0.64),
+        ("层离", 0.70),
     ]
+    per_class = max(1, n // len(class_configs))
     for cls_name, base_conf in class_configs:
-        confs = np.clip(rng.normal(base_conf, 0.12, n // 4), 0.25, 0.99)
+        confs = np.clip(rng.normal(base_conf, 0.12, per_class), 0.25, 0.99)
         for c in confs:
             data.append({"class": cls_name, "confidence": round(float(c), 3)})
     return pd.DataFrame(data)
@@ -82,9 +87,12 @@ def generate_location_data(seed_offset: int = 0) -> pd.DataFrame:
     rng = np.random.default_rng(SEED_LOCATION + seed_offset)
     return pd.DataFrame({
         "location": locations,
+        "钢筋外露": rng.integers(3, 22, 10),
+        "锈迹": rng.integers(2, 18, 10),
         "裂缝": rng.integers(5, 30, 10),
-        "脱皮": rng.integers(3, 20, 10),
-        "入侵人员": rng.integers(0, 6, 10),
+        "脱落": rng.integers(3, 20, 10),
+        "泛碱": rng.integers(1, 12, 10),
+        "层离": rng.integers(0, 8, 10),
     })
 
 
