@@ -3,9 +3,8 @@ title: 物业建筑智能检测系统
 emoji: 🏢
 colorFrom: blue
 colorTo: indigo
-sdk: streamlit
-sdk_version: 1.61.1
-app_file: app.py
+sdk: docker
+app_port: 7860
 pinned: false
 ---
 

@@ -1,0 +1,16 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+data
+runs
+projects
+reports
+.idea
+.vscode
+docs
+tests
+annotation_service/data
+annotation_service/node_modules
+*.log
